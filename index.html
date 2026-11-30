@@ -585,6 +585,10 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .pev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}.pev .tile{width:var(--tw)}.pura{display:inline-flex;align-items:center;gap:4px;font-size:13px}
 .ptab td,.ptab th{text-align:center}.ptab td small{display:block;font-size:11px;opacity:.75}.ptab td.hit{outline:2px solid var(--good);outline-offset:-2px}.ptab td .tile{width:var(--tw)}
 .tile.mini{width:18px;vertical-align:middle}
+.ykbtn{flex:none;margin-left:auto;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-size:12px;font-weight:700;padding:4px 10px;min-height:30px}
+.ykbtn[aria-pressed="true"]{background:var(--good-bg);border-color:var(--good)}
+.ykh{font-size:12px;color:var(--muted)}.pad.tp.dense .key{min-height:34px}.hintrow .hint{line-height:1.35}.okc{color:var(--good)}.ngc{color:var(--bad)}
+.pcell.ok{color:var(--good)}.pcell.ng{color:var(--bad)}
 .goro{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.gch{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:10px;padding:3px 7px;min-width:44px}
 .gch small{font-size:11px;opacity:.75}.gch em{font-style:normal;font-size:10px;font-weight:700}.gch.on{background:var(--good-bg);border-color:var(--good)}
 .fchk{border:1px dashed var(--line);border-radius:10px;padding:6px 10px;margin:6px 0}.fchk ul{list-style:none;padding:0;margin:4px 0}.fchk li{opacity:.6}.fchk li.on{opacity:1;font-weight:700}
@@ -2917,7 +2921,7 @@ const meldTiles=m=>m.k==='chi'?[m.t,m.t+1,m.t+2]:m.k==='pon'?[m.t,m.t,m.t]:[m.t,
 // 正解はすべてエンジン（scoreHand）で、待ち×アガリ方×裏ドラの全パターンを計算する
 const PREP_F=[['agari','ロン・ツモ両方'],['ura','裏ドラ0〜2'],['dora','ドラ表示牌'],['aka','赤ドラ'],['yaku','高目・安目'],['fu','符の変化'],['oya','親'],['naki','鳴いた手'],['honba','本場'],['ippatsu','一発（実戦風）']];
 let prep=LS.get('prep',{});
-prep={style:prep.style==='live'?'live':'table',f:Object.assign({agari:1,ura:1,dora:1,aka:1,yaku:1,fu:1,oya:1,naki:1,honba:0,ippatsu:0},prep.f||{})};
+prep={style:prep.style==='live'?'live':'table',y:!!prep.y,f:Object.assign({agari:1,ura:1,dora:1,aka:1,yaku:1,fu:1,oya:1,naki:1,honba:0,ippatsu:0},prep.f||{})};
 const savePrep=()=>LS.set('prep',prep);
 const TP_NONE='役なし';
 const nextDora=t=>t<27?Math.floor(t/9)*9+(t%9+1)%9:t<31?27+(t-27+1)%4:31+(t-31+1)%3;
@@ -3053,42 +3057,50 @@ function openPrepSet(){
   reopen();
 }
 // ---- 表で準備 ----
+// 出題画面で「役」を見せるか（ボタン1つで切り替え）
+function ykText(c){if(!c.r)return '役なし（アガれない）';const d=c.ctx.dora;return c.r.yaku.map(y=>y.name).concat(d?['ドラ'+d]:[]).join('・');}
+const ykBtn=()=>`<button type="button" class="ykbtn" data-yk aria-pressed="${prep.y}">役 ${prep.y?'ON':'OFF'}</button>`;
+function bindYk(){root.querySelectorAll('[data-yk]').forEach(b=>b.onclick=()=>{prep.y=!prep.y;savePrep();drawTenpai();});}
 function drawPrepTable(){
   const {ctx,vars,agaris,uras,cells}=Q,d=Q.done,c=cells[Q.cur],ut=c.u;
   const ci=(v,ts,u)=>cells.findIndex(x=>x.v===v&&x.ts===ts&&x.u===u);
-  const cellBtn=i=>{const x=cells[i],s=Q.sel[i];let k=i===Q.cur?'on':'';if(d)k=(s===x.ans?'ok':'ng')+(i===Q.cur?' on':'');
-    return `<button type="button" class="pcell ${k}" data-ci="${i}">${s==null?'—':s}</button>`;};
+  const cellBtn=i=>{const x=cells[i],s=Q.sel[i];let k=i===Q.cur?'on':'';if(s!=null)k+=(s===x.ans?' ok':' ng');
+    return `<button type="button" class="pcell ${k}" data-ci="${i}">${s==null?'—':x.ans}${s!=null?(s===x.ans?' ○':' ×'):''}</button>`;};
   const tabs=uras.length>1?`<div class="seg c3 ptabs" role="group" aria-label="裏ドラ">${uras.map(u=>{const idx=cells.map((x,i)=>x.u===u?i:-1).filter(i=>i>=0);const full=idx.every(i=>Q.sel[i]!=null);
-    return `<button type="button" data-ut="${u}" aria-pressed="${u===ut}">${u?'裏'+u+'枚':'裏なし'}${d?(idx.every(i=>Q.sel[i]===cells[i].ans)?' ○':' ×'):full?' ✓':''}</button>`;}).join('')}</div>`:'';
+    return `<button type="button" data-ut="${u}" aria-pressed="${u===ut}">${u?'裏'+u+'枚':'裏なし'}${full?(idx.every(i=>Q.sel[i]===cells[i].ans)?' ○':' ×'):''}</button>`;}).join('')}</div>`:'';
   const grid=`<div class="pgrid${vars.length>=4?' dense':''}" style="grid-template-columns:auto repeat(${agaris.length},1fr)"><span></span>${agaris.map(ts=>`<span class="ph">${ts?'ツモ':'ロン'}</span>`).join('')}
     ${vars.map(v=>`<span class="pv" style="--tw:20px">${vTile(v)}${v.red?'<small>赤</small>':''}</span>${agaris.map(ts=>cellBtn(ci(v,ts,ut))).join('')}`).join('')}</div>`;
-  const key=v=>{const cur=Q.sel[Q.cur];let k='';if(d){if(v===c.ans)k='ok';else if(v===cur)k='ng';}
-    return `<button class="key ${k}" type="button" data-v="${v}" aria-pressed="${cur===v}" ${d?'disabled':''}>${v}</button>`;};
+  const answered=Q.sel[Q.cur]!=null;
+  const key=v=>{const cur=Q.sel[Q.cur];let k='';if(answered){if(v===c.ans)k='ok';else if(v===cur)k='ng';}
+    return `<button class="key ${k}" type="button" data-v="${v}" aria-pressed="${cur===v}" ${answered||Q.lock?'disabled':''}>${v}</button>`;};
+  const q=`${vLabel(c.v)}で${c.ts?'ツモ':'ロン'}${ctx.riichi&&uras.length>1?(c.u?`・裏${c.u}枚`:'・裏なし'):''}なら？`;
+  const res=answered?(Q.sel[Q.cur]===c.ans?'<b class="okc">○ 正解</b>':`<b class="ngc">× 正解は ${c.ans}</b>`):'';
   render(`${courseSeg()}
     <div class="qhead"><p class="prompt">どれで・どうアガったら何点？</p>${stHTML()}</div>
 <!--CTRL-->
     <div class="felt sbtot prepf">${prepChips(ctx)}${tenpaiHTML(ctx)}</div>
     ${tabs}${grid}
-    <div class="hintrow">${backBtn(!d&&Q.cur>0)}<p class="hint">${vLabel(c.v)}で${c.ts?'ツモ':'ロン'}${ctx.riichi&&uras.length>1?(c.u?`・裏${c.u}枚`:'・裏なし'):''}なら？</p></div>
-    <div class="pad c3 tp">${Q.opts[Q.cur].map(key).join('')}${key(TP_NONE)}</div>`);
-  bindCourse();
-  root.querySelectorAll('.pcell').forEach(b=>b.onclick=()=>{Q.cur=+b.dataset.ci;drawTenpai();});
-  root.querySelectorAll('[data-ut]').forEach(b=>b.onclick=()=>{const u=+b.dataset.ut;const i=cells.findIndex((x,j)=>x.u===u&&(d||Q.sel[j]==null));Q.cur=i>=0?i:cells.findIndex(x=>x.u===u);drawTenpai();});
+    <div class="hintrow"><p class="hint">${q} ${res}${prep.y?`<br><span class="ykh">役：${ykText(c)}</span>`:''}</p>${ykBtn()}</div>
+    <div class="pad c3 tp${vars.length>=4||(vars.length>=3&&prep.y)?' dense':''}">${Q.opts[Q.cur].map(key).join('')}${key(TP_NONE)}</div>`);
+  bindCourse();bindYk();
+  root.querySelectorAll('.pcell').forEach(b=>b.onclick=()=>{if(Q.lock)return;Q.cur=+b.dataset.ci;drawTenpai();});
+  root.querySelectorAll('[data-ut]').forEach(b=>b.onclick=()=>{if(Q.lock)return;const u=+b.dataset.ut;const i=cells.findIndex((x,j)=>x.u===u&&Q.sel[j]==null);Q.cur=i>=0?i:cells.findIndex(x=>x.u===u);drawTenpai();});
   if(!d){
-    root.querySelectorAll('.pad .key').forEach(b=>b.onclick=()=>{Q.sel[Q.cur]=b.dataset.v;
-      const n=cells.length;let j=-1;for(let k=1;k<=n;k++){const i=(Q.cur+k)%n;if(Q.sel[i]==null&&(cells[i].u===ut||!cells.some((x,m)=>x.u===ut&&Q.sel[m]==null))){j=i;break;}}
-      if(j>=0)Q.cur=j;drawTenpai();});
-    root.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(Q.cur>0)Q.cur--;drawTenpai();});
+    root.querySelectorAll('.pad .key:not([disabled])').forEach(b=>b.onclick=()=>{
+      const i=Q.cur,me=Q;Q.sel[i]=b.dataset.v;const ok=Q.sel[i]===cells[i].ans;Q.lock=true;drawTenpai();
+      setTimeout(()=>{if(Q!==me)return;Q.lock=false;
+        const n=cells.length;let j=-1;for(let k=1;k<=n;k++){const m=(i+k)%n;if(Q.sel[m]==null&&(cells[m].u===cells[i].u||!cells.some((x,z)=>x.u===cells[i].u&&Q.sel[z]==null))){j=m;break;}}
+        if(j<0)finishPrepTable();else{Q.cur=j;drawTenpai();}},ok?550:1500);});
     const left=Q.sel.filter(v=>v==null).length;
-    setGo(left?`残り${left}か所`:'答え合わせ',!left,checkPrepTable);
+    setGo(`残り${left}か所`,false,()=>{});
   }else setGo('次の問題',true,next);
 }
-function checkPrepTable(){
+function finishPrepTable(){
   const {cells}=Q;Q.done=true;
   const okEach=cells.map((x,i)=>Q.sel[i]===x.ans);Q.ok=okEach.every(Boolean);record(Q.ok);
   const bad=cells.filter((x,i)=>!okEach[i]).flatMap(x=>x.r?scoreAllTags(x.ctx,x.r):['t:役なしの待ち']);
   if(Q.ok)weakDecay(prepTags(Q));else{weakAdd(bad);noteMiss('tenpai',{ctx:Q.ctx,agaris:Q.agaris,uras:Q.uras});}
-  const fi=okEach.indexOf(false);Q.cur=fi<0?0:fi;drawTenpai();
+  drawTenpai();
   const nOk=okEach.filter(Boolean).length;
   openEx(Q.ok,`${nOk}／${cells.length}か所 正解`,prepBody(okEach),tenpaiHTML(Q.ctx));
 }
@@ -3153,9 +3165,9 @@ function drawPrepLive(){
     <div class="qhead"><p class="prompt">何点？</p>${stHTML()}</div>
 <!--CTRL-->
     <div class="felt sbtot prepf">${prepChips(ctx)}${tenpaiHTML(ctx)}${ev}</div>
-    <p class="hint">${d?`${(h.ms/1000).toFixed(1)}秒`:'タップで答え合わせ'}</p>
+    <div class="hintrow"><p class="hint">${d?`${(h.ms/1000).toFixed(1)}秒`:'タップで答え合わせ'}${prep.y?`<br><span class="ykh">役：${ykText(c)}</span>`:''}</p>${ykBtn()}</div>
     <div class="pad c3 tp">${Q.opts.map(key).join('')}${key(TP_NONE)}</div>`);
-  bindCourse();
+  bindCourse();bindYk();
   if(!d)root.querySelectorAll('.pad .key').forEach(b=>b.onclick=()=>checkPrepLive(b.dataset.v));
   else setGo('次の問題',true,next);
   if(!d)setGo('答えをタップ',false,()=>{});
