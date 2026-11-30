@@ -569,6 +569,22 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .lv button{padding:6px 10px}
 .kindrow .seg.c4{grid-template-columns:repeat(4,1fr)}
 .kindrow .seg.c3{grid-template-columns:repeat(3,1fr)}
+.tile.aka svg [fill="#1A4B9A"],.tile.aka svg [fill="#1C7A45"],.tile.aka svg [fill="#161616"]{fill:#C4281D}
+.pfset{display:grid;gap:6px}.pfi{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.pfi input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--good)}.pfi span{display:flex;flex-direction:column;gap:2px}.pfi small{font-size:12px;color:var(--muted)}
+.pfl{display:flex;flex-wrap:wrap;gap:4px}.pfl button{border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:12px;background:var(--bg);color:var(--ink)}
+.pfl button[aria-pressed="true"]{background:var(--good-bg);border-color:var(--good);font-weight:700}
+.pchip{display:inline-flex;align-items:center;gap:4px}.pti{display:inline-flex;gap:2px;--tw:18px}.pti .tile{width:var(--tw)}
+.ptabs{display:grid;grid-template-columns:repeat(3,1fr);margin:2px 0}.ptabs button{min-height:28px;padding:2px 6px;font-size:12px}
+.pad.tp .key{min-height:42px}.felt.prepf{padding:8px 3px 9px;gap:6px}.felt.prepf .chips .chip{min-height:28px;padding:2px 8px}
+.pgrid{display:grid;gap:3px;align-items:center;margin:2px 0}.pgrid .ph{text-align:center;font-size:12px;font-weight:700;opacity:.8}
+.pgrid .pv{display:flex;align-items:center;gap:2px}.pgrid .pv .tile{width:var(--tw)}.pgrid .pv small{font-size:10px;color:var(--bad);font-weight:700}
+.pcell{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:3px 4px;font-weight:700;font-size:14px;min-height:31px}
+.pgrid.dense .pcell{min-height:27px;padding:1px 4px;font-size:13px}.pgrid.dense{gap:2px}
+.pcell.on{outline:3px solid var(--good);outline-offset:-2px}.pcell.ok{background:var(--good-bg)}.pcell.ng{background:var(--bad-bg,rgba(214,69,69,.18))}
+.pev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}.pev .tile{width:var(--tw)}.pura{display:inline-flex;align-items:center;gap:4px;font-size:13px}
+.ptab td,.ptab th{text-align:center}.ptab td small{display:block;font-size:11px;opacity:.75}.ptab td.hit{outline:2px solid var(--good);outline-offset:-2px}.ptab td .tile{width:var(--tw)}
+.tile.mini{width:18px;vertical-align:middle}
 .goro{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.gch{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:10px;padding:3px 7px;min-width:44px}
 .gch small{font-size:11px;opacity:.75}.gch em{font-style:normal;font-size:10px;font-weight:700}.gch.on{background:var(--good-bg);border-color:var(--good)}
 .fchk{border:1px dashed var(--line);border-radius:10px;padding:6px 10px;margin:6px 0}.fchk ul{list-style:none;padding:0;margin:4px 0}.fchk li{opacity:.6}.fchk li.on{opacity:1;font-weight:700}
@@ -919,6 +935,7 @@ function evalStd(d,pos,ctx){
 
   const yakuhaiPair=isDragon(pair)||pair===bakaze||pair===jikaze;
   if(riichi)add('立直',1);
+  if(riichi&&ctx.ippatsu)add('一発',1);
   if(menzen&&tsumo)add('門前清自摸和',1);
   let pinfu=false;
   if(menzen&&melds.length===0&&shuns.length===4&&!yakuhaiPair&&wait==='ryanmen'&&(!tsumo||rules.tsumoPinfu)){pinfu=true;add('平和',1);}
@@ -981,6 +998,7 @@ function evalChiitoi(c,ctx){
   const tiles=toArr(c);const Y=[];const add=(n,h)=>Y.push({name:n,han:h});
   if(tiles.every(isHonor))return{yakuman:true};
   if(riichi)add('立直',1);
+  if(riichi&&ctx.ippatsu)add('一発',1);
   if(tsumo)add('門前清自摸和',1);
   add('七対子',2);
   if(tiles.every(t=>!isYao(t)))add('断幺九',1);
@@ -1572,7 +1590,7 @@ const BUILD={
   score:(x,k)=>{const ctx=fixCtx(x.ctx);if(k==='same'){const r=scoreHand(ctx);return r&&!r.yakuman?{ctx,r}:null;}return variantScore(ctx);},
   steps:(x,k)=>{const q=BUILD.score(x,k);return q?{...q,p:sbPatOf(q.ctx,q.r)}:null;},
   total:(x,k)=>BUILD.steps(x,k),
-  tenpai:(x,k)=>{const ctx=fixCtx(x.ctx);return k==='same'?{ctx,rows:tenpaiRows(ctx)}:variantTenpai(ctx);},
+  tenpai:(x,k)=>{const ctx=fixCtx(x.ctx);return k==='same'?prepBuild(ctx,{inds:ctx.inds||[],aka:ctx.aka||[],honba:ctx.honba||0,agaris:x.agaris,uras:x.uras}):variantPrep(ctx);},
   card:(x,k)=>{const c=x.card;if(k==='same')return{card:c};
     const cs=[1,2,3,4].flatMap(sbCards).filter(y=>y.id!==c.id&&y.d===c.d&&((y.p===c.p&&Math.abs(y.h-c.h)===1)||(y.h===c.h&&sbFam(c.p).includes(y.p))));
     return{card:cs.length?pick(cs):c};},
@@ -1942,12 +1960,12 @@ function sbWeight(id,ok,slow){const w=shibu.w[id]||1;shibu.w[id]=!ok?Math.min(10
 let menuOpen=!!LS.get('menuOpen',false);
 function courseSeg(){
   const a=shibu.rec[shibu.stage]||[],sb=course==='shibu';
-  const label=sb?(shibu.stage===7?`ミックス（ステップ${sbCur}）`:`${shibu.stage}：${SB_STAGES[shibu.stage].n}`)+(a.length?`<small>直近${a.reduce((x,y)=>x+y,0)}/${a.length}</small>`:''):(scoreKind==='tenpai'?'聴牌形：何を引いたら何点':'アガリ形');
+  const label=sb?(shibu.stage===7?`ミックス（ステップ${sbCur}）`:`${shibu.stage}：${SB_STAGES[shibu.stage].n}`)+(a.length?`<small>直近${a.reduce((x,y)=>x+y,0)}/${a.length}</small>`:''):(scoreKind==='tenpai'?(prep.style==='live'?'聴牌から準備：実戦風':'聴牌から準備：表で準備'):'アガリ形');
   const bar=`<div class="crs"><div class="seg crsseg" role="group" aria-label="コース"><button type="button" data-course="normal" aria-pressed="${!sb}">通常</button><button type="button" data-course="shibu" aria-pressed="${sb}">渋川式</button></div><button type="button" class="menutg" data-menu aria-expanded="${menuOpen}"><span class="sbname">${label}</span><span class="chev" aria-hidden="true">${menuOpen?'▲':'▼'}</span></button>`
     +(sb?`<span class="sbbtns"><button type="button" class="sbhelp em" data-lesson aria-label="解説">📖</button><button type="button" class="sbhelp" data-ref aria-label="早見表">📋</button><button type="button" class="sbhelp" data-sbhelp aria-label="渋川式とは">？</button></span>`:'')+'</div>';
   if(!menuOpen)return bar;
   return bar+`<div class="menubody">`
-    +(!sb?`<div class="crs"><span class="mlab">出題</span><div class="seg" role="group" aria-label="出題の形"><button type="button" data-skind="agari" aria-pressed="${scoreKind==='agari'}">アガリ形</button><button type="button" data-skind="tenpai" aria-pressed="${scoreKind==='tenpai'}">聴牌形（何を引いたら何点）</button></div></div>`:'')
+    +(!sb?`<div class="crs"><span class="mlab">出題</span><div class="seg" role="group" aria-label="出題の形"><button type="button" data-skind="agari" aria-pressed="${scoreKind==='agari'}">アガリ形</button><button type="button" data-skind="tenpai" aria-pressed="${scoreKind==='tenpai'}">聴牌から準備</button></div>${scoreKind==='tenpai'?'<button type="button" class="icon-btn" data-prepset>⚙ 設定</button>':''}</div>`:'')
     +(sb?`<div class="stg">${[1,2,3,4,5,6,7].map(i=>`<button type="button" class="${i===7?'mx':''}" data-stage="${i}" aria-pressed="${shibu.stage===i}">${i===7?'🔀':shibu.cl[i]?'✓':i}<small>${SB_STAGES[i].s}</small></button>`).join('')}</div>`
       +(shibu.stage===5?`<div class="ykset"><span>出題</span><div class="seg" role="group" aria-label="ステップ5の出題">${[['hand','手牌で段階'],['card','段階の点数'],['mix','混ぜる']].map(([v,l])=>`<button type="button" data-s5="${v}" aria-pressed="${(shibu.s5||'mix')===v}">${l}</button>`).join('')}</div></div>`:'')
       +((shibu.stage<=4||(shibu.stage===7&&shibu.mix.some(i=>i<=4)))?`<div class="ykset"><span>翻の出し方${shibu.stage===7?'（ステップ1〜4）':''}</span><div class="seg" role="group" aria-label="翻の出し方">${[['han','翻数'],['yaku','役名'],['mix','混ぜる']].map(([v,l])=>`<button type="button" data-disp="${v}" aria-pressed="${(shibu.disp||'han')===v}">${l}</button>`).join('')}</div></div>`:'')
@@ -1962,6 +1980,7 @@ function bindCourse(){
   root.querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>{if(course===b.dataset.course)return;course=b.dataset.course;LS.set('course',course);if(course==='normal')setMenu(false);next();});
   root.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{shibu.stage=+b.dataset.stage;saveSb();if(shibu.stage!==7)setMenu(false);next();});
   root.querySelectorAll('#ctrl [data-sguide]').forEach(b=>b.onclick=openStepGuide);
+  root.querySelectorAll('[data-prepset]').forEach(b=>b.onclick=openPrepSet);
   root.querySelectorAll('[data-skind]').forEach(b=>b.onclick=()=>{if(scoreKind===b.dataset.skind)return;scoreKind=b.dataset.skind;LS.set('scoreKind',scoreKind);setMenu(false);next();});
   root.querySelectorAll('[data-s5]').forEach(b=>b.onclick=()=>{if((shibu.s5||'mix')===b.dataset.s5)return;shibu.s5=b.dataset.s5;saveSb();next();});
   root.querySelectorAll('[data-disp]').forEach(b=>b.onclick=()=>{if((shibu.disp||'han')===b.dataset.disp)return;shibu.disp=b.dataset.disp;saveSb();next();});
@@ -2891,116 +2910,293 @@ function drawTut(){
 // ===== 聴牌形：何を引いたら何点？ =====
 // アガリ形を作ってからアガリ牌を抜き、待ちごとに点数を出す。待ちで平和・三色・符が変わる手を多めに出す
 const meldTiles=m=>m.k==='chi'?[m.t,m.t+1,m.t+2]:m.k==='pon'?[m.t,m.t,m.t]:[m.t,m.t,m.t,m.t];
-function tenpaiRows(ctx){
-  const used=ctx.conc.slice();ctx.melds.forEach(m=>meldTiles(m).forEach(t=>used[t]++));
-  const ws=waitsOf(ctx.conc.slice()).filter(t=>used[t]<4);
-  return ws.map(t=>{const cc=ctx.conc.slice();cc[t]++;const c2={...ctx,conc:cc,win:t};const r=scoreHand(c2);return{t,ctx:c2,r:r&&!r.yakuman?r:null,ym:!!(r&&r.yakuman)};});
+// ===== 聴牌から点数を準備（高目・安目／ロン・ツモ／ドラ・赤ドラ・裏ドラ・本場・一発） =====
+// 正解はすべてエンジン（scoreHand）で、待ち×アガリ方×裏ドラの全パターンを計算する
+const PREP_F=[['agari','ロン・ツモ両方'],['ura','裏ドラ0〜2'],['dora','ドラ表示牌'],['aka','赤ドラ'],['yaku','高目・安目'],['fu','符の変化'],['oya','親'],['naki','鳴いた手'],['honba','本場'],['ippatsu','一発（実戦風）']];
+let prep=LS.get('prep',{});
+prep={style:prep.style==='live'?'live':'table',f:Object.assign({agari:1,ura:1,dora:1,aka:1,yaku:1,fu:1,oya:1,naki:1,honba:0,ippatsu:0},prep.f||{})};
+const savePrep=()=>LS.set('prep',prep);
+const TP_NONE='役なし';
+const nextDora=t=>t<27?Math.floor(t/9)*9+(t%9+1)%9:t<31?27+(t-27+1)%4:31+(t-31+1)%3;
+function allTiles(conc,melds){const c=conc.slice();melds.forEach(m=>meldTiles(m).forEach(t=>c[t]++));return c;}
+const doraCount=(c,inds)=>inds.reduce((a,i)=>a+c[nextDora(i)],0);
+// 本場：ロンは300点×本場、ツモは1人100点×本場
+function honbaText(text,h){
+  if(!h||text===TP_NONE)return text;
+  if(/オール/.test(text))return (parseInt(text)+100*h)+'オール';
+  const m=text.split('・');if(m.length===2)return (+m[0]+100*h)+'・'+(+m[1]+100*h);
+  return String(+text+300*h);
 }
-function genTenpaiQ(lv){
-  for(let k=0;k<300;k++){
+function pickInd(used,inds,ws,hand){
+  const free=range(0,34).filter(i=>used[i]+inds.filter(x=>x===i).length<4);
+  const r=Math.random();
+  let pool=r<0.3?free.filter(i=>ws.includes(nextDora(i))):r<0.6?free.filter(i=>hand[nextDora(i)]>0):free;
+  if(!pool.length)pool=free;return pick(pool);
+}
+// ctx0：13枚の聴牌形（副露を含む）。keep：同じ問題を出し直すときのドラ表示牌・赤・本場
+function prepBuild(ctx0,keep){
+  const f=prep.f,ctx={...ctx0,rules,win:null,ippatsu:false,dora:0};
+  const menzen=ctx.melds.every(m=>m.k==='ankan');
+  if(!keep&&!f.oya&&ctx.dealer)return null;
+  if(!keep&&!f.naki&&!menzen)return null;
+  if(!menzen)ctx.riichi=false;
+  const used=allTiles(ctx.conc,ctx.melds);
+  const ws=waitsOf(ctx.conc.slice()).filter(t=>used[t]<4);
+  if(!ws.length||ws.length>3)return null;
+  let aka=keep&&keep.aka?keep.aka.slice():[];
+  if(!keep&&f.aka)[0,1,2].forEach(s=>{if(used[s*9+4]&&Math.random()<0.5)aka.push(s);});
+  let inds=keep&&keep.inds?keep.inds.slice():[];
+  if(!keep&&f.dora){const kans=ctx.melds.filter(m=>/kan/.test(m.k)).length;for(let i=0;i<1+kans;i++)inds.push(pickInd(used,inds,ws,used));}
+  const honba=keep&&keep.honba!=null?keep.honba:(f.honba?1+ri(3):0);
+  const vars=[];
+  ws.forEach(t=>{
+    const five=t<27&&t%9===4,s=Math.floor(t/9);
+    if(f.aka&&five&&!aka.includes(s)){if(3-used[t]>0)vars.push({t,red:false});vars.push({t,red:true});}
+    else vars.push({t,red:false});
+  });
+  const agaris=f.agari||keep&&keep.agaris&&keep.agaris.length>1?[false,true]:[!!ctx0.tsumo];
+  const uras=(f.ura||keep&&keep.uras&&keep.uras.length>1)&&ctx.riichi?[0,1,2]:[0];
+  const cells=[];
+  for(const u of uras)for(const v of vars)for(const ts of agaris){
+    const cc=ctx.conc.slice();cc[v.t]++;
+    const dr=doraCount(allTiles(cc,ctx.melds),inds),ak=aka.length+(v.red?1:0);
+    const c2={...ctx,conc:cc,win:v.t,tsumo:ts,dora:dr+ak+u};
+    const r=scoreHand(c2);if(r&&r.yakuman)return null;
+    cells.push({v,ts,u,ctx:c2,r:r||null,dr,ak,ans:r?honbaText(r.pay.text,honba):TP_NONE});
+  }
+  if(cells.every(c=>!c.r))return null;
+  const base=cells.filter(c=>c.u===0);
+  const yn=c=>c.r?c.r.yaku.map(y=>y.name).filter(n=>!['門前清自摸和','立直'].includes(n)).sort().join(','):'×';
+  const diffY=agaris.some(ts=>new Set(base.filter(c=>c.ts===ts).map(yn)).size>1);
+  const diffF=agaris.some(ts=>new Set(base.filter(c=>c.ts===ts&&c.r&&c.r.han<5).map(c=>c.r.fu)).size>1);
+  if(!keep){
+    if(!f.yaku&&diffY)return null;
+    if(!f.fu&&diffF)return null;
+    if(vars.length<2&&Math.random()<0.7)return null;
+    if(f.yaku&&!diffY&&Math.random()<0.5)return null;
+    if(prep.style==='table'&&cells.length>12)return null;
+  }
+  return{ctx:{...ctx,inds,aka,honba},vars,agaris,uras,cells,diffY,diffF};
+}
+function genPrepQ(lv){
+  for(let k=0;k<500;k++){
     const q=genScoreQ(rules,lv);if(!q)continue;
     const c13=q.ctx.conc.slice();c13[q.ctx.win]--;
-    const ctx={...q.ctx,conc:c13,win:null};
-    const rows=tenpaiRows(ctx);
-    if(rows.length<2||rows.length>4||rows.some(x=>x.ym)||rows.every(x=>!x.r))continue;
-    const vals=new Set(rows.map(x=>x.r?x.r.pay.text:'役なし'));
-    if(vals.size<2&&Math.random()<0.8)continue;
-    return{ctx,rows};
+    const p=prepBuild({...q.ctx,conc:c13,win:null,dora:0});if(p)return p;
   }
   return null;
 }
-const TP_NONE='役なし';
-function tenpaiOpts(q){
-  const ref=q.rows.find(x=>x.r);
-  return q.rows.map(x=>{
-    const base=x.r?x:ref,ans=x.r?x.r.pay.text:TP_NONE;
-    const ds=scoreDistractors(base.ctx,base.r,rules).filter(t=>t!==ans);
-    // 他の待ちの点数も混ぜる（取り違えやすいので）
-    const others=q.rows.filter(y=>y.r&&y.r.pay.text!==ans).map(y=>y.r.pay.text);
-    const pool=[...new Set(others.concat(ds))].slice(0,x.r?3:4);
-    return pool.concat(x.r?[ans]:[]).sort((a,b)=>payVal(a)-payVal(b));
-  });
-}
-function tenpaiTags(q){return q.rows.flatMap(x=>x.r?scoreAllTags(x.ctx,x.r):['t:役なしの待ち']);}
-function variantTenpai(ctx){
-  for(const f of xformMaker()){const c2=xformCtx(ctx,f);const rows=tenpaiRows(c2);if(rows.length>=2&&!rows.some(x=>x.ym)&&rows.some(x=>x.r))return{ctx:c2,rows};}
+function variantPrep(ctx){
+  for(const fx of xformMaker()){const c2=xformCtx({...ctx,inds:undefined,aka:undefined},fx);const p=prepBuild(c2,{inds:[],aka:[],honba:ctx.honba||0,agaris:prep.f.agari?[0,1]:[0],uras:prep.f.ura?[0,1,2]:[0]});if(p)return p;}
   return null;
+}
+const prepTags=q=>[...new Set(q.cells.flatMap(c=>c.r?scoreAllTags(c.ctx,c.r):['t:役なしの待ち']))];
+function prepOpts(q,c){
+  const base=c.r?c:(q.cells.find(y=>y.r&&y.ts===c.ts)||q.cells.find(y=>y.r));
+  const h=q.ctx.honba||0;
+  let ds=scoreDistractors({...base.ctx,tsumo:c.ts},base.r,rules).map(t=>honbaText(t,h));
+  if(base.ts!==c.ts)ds=ds.filter(t=>/・|オール/.test(t)===c.ts);
+  const others=q.cells.filter(y=>y.r&&y.ts===c.ts&&y.ans!==c.ans).map(y=>y.ans);
+  const pool=[...new Set(shuffle(others).concat(ds))].filter(t=>t!==c.ans&&t!==TP_NONE).slice(0,c.r?4:5);
+  return pool.concat(c.r?[c.ans]:[]).sort((a,b)=>payVal(a)-payVal(b));
+}
+const prepHasAka=(ctx,s)=>ctx.aka&&ctx.aka.includes(s);
+function tenpaiHTML(ctx){
+  const concArr=toArr(ctx.conc);let melds='',units=0;
+  const redLeft=new Set((ctx.aka||[]).filter(s=>!ctx.conc[s*9+4]));
+  const redConc=new Set((ctx.aka||[]).filter(s=>ctx.conc[s*9+4]));
+  const T=(t)=>{const s=Math.floor(t/9);if(t<27&&t%9===4&&redLeft.has(s)){redLeft.delete(s);return tileHTML(t,{cls:'aka'});}return tileHTML(t);};
+  ctx.melds.forEach(m=>{
+    let h;
+    if(m.k==='chi'){h=tileHTML(m.t,{side:true})+T(m.t+1)+T(m.t+2);if(m.t%9===4)h=tileHTML(m.t,{side:true,cls:redLeft.delete(Math.floor(m.t/9))?'aka':''})+tiles([m.t+1,m.t+2]);units+=3.34;}
+    else if(m.k==='pon'){h=T(m.t)+tileHTML(m.t)+tileHTML(m.t,{side:true});units+=3.34;}
+    else if(m.k==='minkan'){h=T(m.t)+tileHTML(m.t)+tileHTML(m.t,{side:true})+tileHTML(m.t);units+=4.34;}
+    else{h=tileHTML(m.t,{back:true})+T(m.t)+tileHTML(m.t)+tileHTML(m.t,{back:true});units+=4;}
+    melds+=`<span class="sp"></span><div class="meld">${h}</div>`;
+  });
+  // 副露も同じ1行に並べる（縦の高さを節約）
+  const n=Math.max(concArr.length+units+ctx.melds.length*.4+.4,13.6);
+  const seen=new Set();
+  const concH=concArr.map(t=>{const s=Math.floor(t/9);if(t<27&&t%9===4&&redConc.has(s)&&!seen.has(s)){seen.add(s);return tileHTML(t,{cls:'aka'});}return tileHTML(t);}).join('');
+  return `<div class="row" style="--n:${n}">${concH}${melds}</div>`;
+}
+function prepChips(ctx){
+  const c=[];
+  c.push(`<span class="chip">${KAZE[ctx.bakaze-27]}場</span>`);
+  c.push(`<span class="chip ${ctx.dealer?'em':''}">${KAZE[ctx.jikaze-27]}家・${ctx.dealer?'親':'子'}</span>`);
+  if(ctx.riichi)c.push(`<span class="chip em">立直</span>`);
+  if(ctx.honba)c.push(`<span class="chip">${ctx.honba}本場</span>`);
+  if(ctx.inds&&ctx.inds.length)c.push(`<span class="chip pchip">ドラ表示 <span class="pti">${tiles(ctx.inds)}</span></span>`);
+  return `<div class="chips">${c.join('')}</div>`;
+}
+const vLabel=v=>tLabel(v.t)+(v.red?'（赤）':'');
+const vTile=(v,o={})=>tileHTML(v.t,{...o,cls:((o.cls||'')+(v.red?' aka':'')).trim()});
+function drawTenpai(){return Q.style==='live'?drawPrepLive():drawPrepTable();}
+const PREP_D={agari:'同じ待ちでロンとツモの両方を準備する（オフ：どちらか一方）',ura:'立直のとき、裏ドラ0・1・2枚の場合も準備する',dora:'ドラ表示牌を出す（アガリ牌がドラかどうかでも変わる）',aka:'赤5を入れる（手の中の赤／赤5でアガる場合）',
+  yaku:'待ちによって役が変わる手（高目・安目）を多めに出す（オフ：役が変わらない手だけ）',fu:'待ちによって符が変わる手も出す（オフ：符が同じ手だけ）',oya:'親の問題も出す（オフ：子だけ）',naki:'鳴いた手も出す（中級・上級。オフ：門前だけ）',
+  honba:'1〜3本場をつける（ロン＋300点×本場、ツモ＋100点×本場）',ippatsu:'実戦風で、ときどき一発がつく'};
+function openPrepSet(){
+  const draw=()=>`<h2>聴牌から準備の設定</h2>
+    <h3>答え方</h3><div class="seg" role="group" aria-label="答え方" style="display:grid;grid-template-columns:1fr 1fr">${[['table','表で準備'],['live','実戦風（時間を計る）']].map(([v,l])=>`<button type="button" data-pstyle="${v}" aria-pressed="${prep.style===v}">${l}</button>`).join('')}</div>
+    <p class="sub">${prep.style==='table'?'待ち×ロン・ツモ×裏ドラの全パターンを表に埋めてから、まとめて答え合わせ。':'頭の中で準備→「アガる」でアガリ牌（と裏ドラ）が出たら、すぐ答える。答えるまでの秒数を計ります。'}</p>
+    <h3>点数が変わる要素</h3><div class="pfset">${PREP_F.map(([k,l])=>`<label class="pfi"><input type="checkbox" data-pf="${k}" ${prep.f[k]?'checked':''}><span><b>${l}</b><small>${PREP_D[k]}</small></span></label>`).join('')}</div>
+    <button class="primary" type="button" id="cls">この設定で出題</button>`;
+  const bind=()=>{
+    $('#cls').onclick=()=>{closeSheet();next();};
+    panel.querySelectorAll('[data-pstyle]').forEach(b=>b.onclick=()=>{prep.style=b.dataset.pstyle;savePrep();reopen();});
+    panel.querySelectorAll('[data-pf]').forEach(b=>b.onchange=()=>{prep.f[b.dataset.pf]=b.checked?1:0;savePrep();});
+  };
+  const reopen=()=>openSheet(draw(),bind);
+  reopen();
+}
+// ---- 表で準備 ----
+function drawPrepTable(){
+  const {ctx,vars,agaris,uras,cells}=Q,d=Q.done,c=cells[Q.cur],ut=c.u;
+  const ci=(v,ts,u)=>cells.findIndex(x=>x.v===v&&x.ts===ts&&x.u===u);
+  const cellBtn=i=>{const x=cells[i],s=Q.sel[i];let k=i===Q.cur?'on':'';if(d)k=(s===x.ans?'ok':'ng')+(i===Q.cur?' on':'');
+    return `<button type="button" class="pcell ${k}" data-ci="${i}">${s==null?'—':s}</button>`;};
+  const tabs=uras.length>1?`<div class="seg c3 ptabs" role="group" aria-label="裏ドラ">${uras.map(u=>{const idx=cells.map((x,i)=>x.u===u?i:-1).filter(i=>i>=0);const full=idx.every(i=>Q.sel[i]!=null);
+    return `<button type="button" data-ut="${u}" aria-pressed="${u===ut}">${u?'裏'+u+'枚':'裏なし'}${d?(idx.every(i=>Q.sel[i]===cells[i].ans)?' ○':' ×'):full?' ✓':''}</button>`;}).join('')}</div>`:'';
+  const grid=`<div class="pgrid${vars.length>=4?' dense':''}" style="grid-template-columns:auto repeat(${agaris.length},1fr)"><span></span>${agaris.map(ts=>`<span class="ph">${ts?'ツモ':'ロン'}</span>`).join('')}
+    ${vars.map(v=>`<span class="pv" style="--tw:20px">${vTile(v)}${v.red?'<small>赤</small>':''}</span>${agaris.map(ts=>cellBtn(ci(v,ts,ut))).join('')}`).join('')}</div>`;
+  const key=v=>{const cur=Q.sel[Q.cur];let k='';if(d){if(v===c.ans)k='ok';else if(v===cur)k='ng';}
+    return `<button class="key ${k}" type="button" data-v="${v}" aria-pressed="${cur===v}" ${d?'disabled':''}>${v}</button>`;};
+  render(`${courseSeg()}
+    <div class="qhead"><p class="prompt">どれで・どうアガったら何点？</p>${stHTML()}</div>
+<!--CTRL-->
+    <div class="felt sbtot prepf">${prepChips(ctx)}${tenpaiHTML(ctx)}</div>
+    ${tabs}${grid}
+    <div class="hintrow">${backBtn(!d&&Q.cur>0)}<p class="hint">${vLabel(c.v)}で${c.ts?'ツモ':'ロン'}${ctx.riichi&&uras.length>1?(c.u?`・裏${c.u}枚`:'・裏なし'):''}なら？</p></div>
+    <div class="pad c3 tp">${Q.opts[Q.cur].map(key).join('')}${key(TP_NONE)}</div>`);
+  bindCourse();
+  root.querySelectorAll('.pcell').forEach(b=>b.onclick=()=>{Q.cur=+b.dataset.ci;drawTenpai();});
+  root.querySelectorAll('[data-ut]').forEach(b=>b.onclick=()=>{const u=+b.dataset.ut;const i=cells.findIndex((x,j)=>x.u===u&&(d||Q.sel[j]==null));Q.cur=i>=0?i:cells.findIndex(x=>x.u===u);drawTenpai();});
+  if(!d){
+    root.querySelectorAll('.pad .key').forEach(b=>b.onclick=()=>{Q.sel[Q.cur]=b.dataset.v;
+      const n=cells.length;let j=-1;for(let k=1;k<=n;k++){const i=(Q.cur+k)%n;if(Q.sel[i]==null&&(cells[i].u===ut||!cells.some((x,m)=>x.u===ut&&Q.sel[m]==null))){j=i;break;}}
+      if(j>=0)Q.cur=j;drawTenpai();});
+    root.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(Q.cur>0)Q.cur--;drawTenpai();});
+    const left=Q.sel.filter(v=>v==null).length;
+    setGo(left?`残り${left}か所`:'答え合わせ',!left,checkPrepTable);
+  }else setGo('次の問題',true,next);
+}
+function checkPrepTable(){
+  const {cells}=Q;Q.done=true;
+  const okEach=cells.map((x,i)=>Q.sel[i]===x.ans);Q.ok=okEach.every(Boolean);record(Q.ok);
+  const bad=cells.filter((x,i)=>!okEach[i]).flatMap(x=>x.r?scoreAllTags(x.ctx,x.r):['t:役なしの待ち']);
+  if(Q.ok)weakDecay(prepTags(Q));else{weakAdd(bad);noteMiss('tenpai',{ctx:Q.ctx,agaris:Q.agaris,uras:Q.uras});}
+  const fi=okEach.indexOf(false);Q.cur=fi<0?0:fi;drawTenpai();
+  const nOk=okEach.filter(Boolean).length;
+  openEx(Q.ok,`${nOk}／${cells.length}か所 正解`,prepBody(okEach),tenpaiHTML(Q.ctx));
+}
+// 準備表（全パターン）と、点数が変わる理由
+function prepTable(okEach,hit){
+  const {vars,agaris,uras,cells}=Q;
+  return uras.map(u=>`<div class="scroll"><table class="ptab"><tr><th>${uras.length>1?(u?'裏'+u+'枚':'裏なし'):''}</th>${agaris.map(ts=>`<th>${ts?'ツモ':'ロン'}</th>`).join('')}</tr>
+    ${vars.map(v=>`<tr><td style="--tw:18px">${vTile(v)}</td>${agaris.map(ts=>{const i=cells.findIndex(x=>x.v===v&&x.ts===ts&&x.u===u);const x=cells[i];
+      const mk=okEach?`<span class="okx ${okEach[i]?'o':'x'}">${okEach[i]?'○':'×'}</span>`:'';
+      return `<td class="${hit===i?'hit':''}"><b>${x.ans}</b>${mk}${x.r?`<small>${x.r.han}翻${x.r.han<5?x.r.fu+'符':''}${x.r.pay.limit?' '+x.r.pay.limit.replace(/（.*）/,''):''}</small>`:''}</td>`;}).join('')}</tr>`).join('')}</table></div>`).join('');
+}
+function prepWhy(){
+  const {ctx,vars,agaris,uras,cells}=Q,out=[];
+  const base=cells.filter(c=>c.u===0);
+  const yset=c=>new Set(c.r?c.r.yaku.map(y=>y.name):[]);
+  // 待ちごとの役の違い
+  agaris.forEach(ts=>{
+    const cs=base.filter(c=>c.ts===ts);if(cs.length<2)return;
+    const all=[...new Set(cs.flatMap(c=>[...yset(c)]))].filter(n=>n!=='門前清自摸和'&&n!=='立直');
+    const common=all.filter(n=>cs.every(c=>yset(c).has(n)));
+    cs.forEach(c=>{
+      const own=all.filter(n=>yset(c).has(n)&&!common.includes(n)),lack=all.filter(n=>!yset(c).has(n)&&!common.includes(n));
+      const fuD=c.r&&c.r.han<5&&new Set(cs.filter(y=>y.r&&y.r.han<5).map(y=>y.r.fu)).size>1;
+      if(!c.r)out.push(`${vTile(c.v,{cls:'mini'})} ${ts?'ツモ':'ロン'}：<b>役なし</b>（この牌でアガる形には役がありません）`);
+      else if(own.length||lack.length||fuD||c.dr!==cs[0].dr||c.v.red)
+        out.push(`${vTile(c.v,{cls:'mini'})} ${ts?'ツモ':'ロン'}：${own.map(n=>`<b>＋${n}</b>`).join('・')}${lack.length?(own.length?'・':'')+lack.map(n=>n+'なし').join('・'):''}${c.dr?`${own.length||lack.length?'・':''}ドラ${c.dr}`:''}${c.v.red?'・<b>赤5で＋1</b>':''}${fuD?`・<b>${c.r.fu}符</b>（${WAITNAME[c.r.wait]||''}待ち${c.r.wait&&/kanchan|penchan|tanki/.test(c.r.wait)?'＋2符':''}）`:''}`);
+    });
+  });
+  if(agaris.length>1){
+    const menzen=ctx.melds.every(m=>m.k==='ankan');
+    out.push(menzen?'ツモとロンの違い：門前のツモは<b>門前清自摸和＋1翻</b>（ただし平和ツモは20符）、門前のロンは<b>＋10符</b>。':'鳴いている手のツモは、ツモの2符がつくだけで翻は増えません（門前清自摸和なし）。');
+  }
+  if(uras.length>1)out.push('裏ドラは1枚乗るごとに<b>＋1翻</b>。満貫（5翻）を超えると跳満・倍満と段階で上がります。');
+  if(ctx.inds&&ctx.inds.length)out.push(`ドラは表示牌の<b>次の牌</b>：${ctx.inds.map(i=>`${tLabel(i)}→<b>${tLabel(nextDora(i))}</b>`).join('、')}。`);
+  if(ctx.aka&&ctx.aka.length)out.push(`手の中の赤5：${ctx.aka.map(s=>tLabel(s*9+4)).join('・')}（1枚＋1翻）。`);
+  if(ctx.honba)out.push(`${ctx.honba}本場：ロンは<b>＋${300*ctx.honba}点</b>、ツモは1人<b>＋${100*ctx.honba}点</b>（表は本場込み）。`);
+  return out;
+}
+function prepBody(okEach,hit){
+  const why=prepWhy();
+  return `<div><h3>準備表（全パターン）</h3>${prepTable(okEach,hit)}</div>
+    ${why.length?`<div><h3>点数が変わる理由</h3><ul class="guide">${why.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
+    <div><h3>実戦での準備のしかた</h3><ul class="guide"><li>聴牌したら、まず<b>安い方（安目・ロン・裏なし）</b>の点数を決め、そこから「高目なら＋何翻」「ツモなら＋1翻」「裏1枚で＋1翻」と<b>足し算</b>で広げると速く準備できます。</li></ul></div>`;
+}
+// ---- 実戦風：準備→アガリ牌がめくれる→すぐ答える ----
+function drawPrepLive(){
+  const {ctx}=Q,d=Q.done;
+  if(Q.phase==='prep'){
+    render(`${courseSeg()}
+      <div class="qhead"><p class="prompt">アガったら何点？ 先に準備</p>${stHTML()}</div>
+<!--CTRL-->
+      <div class="felt sbtot">${prepChips(ctx)}${tenpaiHTML(ctx)}</div>
+      <p class="hint">待ち牌・高目と安目・${Q.agaris.length>1?'ロンとツモ・':''}${ctx.riichi&&Q.uras.length>1?'裏ドラ・':''}${ctx.honba?'本場・':''}の点数を頭の中で準備してから「アガる」を押す。押すと<b>時間を計ります</b>。</p>`);
+    bindCourse();
+    setGo('準備OK → アガる！',true,prepReveal);return;
+  }
+  const h=Q.hit,c=h.cell;
+  const key=v=>{let k='';if(d){if(v===h.ans)k='ok';else if(v===Q.sel)k='ng';}
+    return `<button class="key ${k}" type="button" data-v="${v}" ${d?'disabled':''}>${v}</button>`;};
+  const ev=`<div class="pev"><span style="--tw:30px">${vTile(c.v,{cls:'win'})}</span><b>${c.ts?'ツモ！':h.from+'からロン！'}</b>${h.ip?'<span class="chip em">一発！</span>':''}${h.uraInds?`<span class="pura">裏ドラ表示 <span class="pti">${tiles(h.uraInds)}</span></span>`:''}</div>`;
+  render(`${courseSeg()}
+    <div class="qhead"><p class="prompt">何点？</p>${stHTML()}</div>
+<!--CTRL-->
+    <div class="felt sbtot prepf">${prepChips(ctx)}${tenpaiHTML(ctx)}${ev}</div>
+    <p class="hint">${d?`${(h.ms/1000).toFixed(1)}秒`:'タップで答え合わせ'}</p>
+    <div class="pad c3 tp">${Q.opts.map(key).join('')}${key(TP_NONE)}</div>`);
+  bindCourse();
+  if(!d)root.querySelectorAll('.pad .key').forEach(b=>b.onclick=()=>checkPrepLive(b.dataset.v));
+  else setGo('次の問題',true,next);
+  if(!d)setGo('答えをタップ',false,()=>{});
+}
+function prepReveal(){
+  const {ctx,vars,agaris,uras,cells}=Q;
+  const v=pick(vars),ts=pick(agaris);
+  let u=0,uraInds=null;
+  if(ctx.riichi&&uras.length>1){
+    const cc=ctx.conc.slice();cc[v.t]++;const all=allTiles(cc,ctx.melds);
+    const vis=all.slice();(ctx.inds||[]).forEach(i=>vis[i]++);
+    const free=range(0,34).filter(i=>vis[i]<4),n=Math.max(1,(ctx.inds||[]).length);
+    const want=Math.random()<0.55?0:Math.random()<0.7?1:2;
+    for(const w of [want,0,1,2]){let found=null;
+      for(let k=0;k<300&&!found;k++){const cand=range(0,n).map(()=>pick(free));if(doraCount(all,cand)===w)found=cand;}
+      if(found){u=w;uraInds=found;break;}}
+  }
+  const ip=prep.f.ippatsu&&ctx.riichi&&Math.random()<0.3;
+  let cell=cells.find(x=>x.v===v&&x.ts===ts&&x.u===u),ans=cell.ans;
+  if(ip){const c2={...cell.ctx,ippatsu:true};const r=scoreHand(c2);cell={...cell,ctx:c2,r:r||null};ans=r?honbaText(r.pay.text,ctx.honba||0):TP_NONE;}
+  Q.hit={cell,ans,u,ip,uraInds,from:pick(['下家','対面','上家']),idx:cells.indexOf(cells.find(x=>x.v===v&&x.ts===ts&&x.u===u))};
+  Q.opts=prepOpts(Q,{...cell,ans});Q.phase='win';Q.t0=performance.now();
+  drawTenpai();
+}
+function checkPrepLive(v){
+  const h=Q.hit;Q.sel=v;Q.done=true;h.ms=performance.now()-Q.t0;
+  Q.ok=v===h.ans;record(Q.ok);
+  const tg=h.cell.r?scoreAllTags(h.cell.ctx,h.cell.r):['t:役なしの待ち'];
+  if(Q.ok)weakDecay(tg);else{weakAdd(tg);noteMiss('tenpai',{ctx:Q.ctx,agaris:Q.agaris,uras:Q.uras});}
+  drawTenpai();
+  const r=h.cell.r,sec=(h.ms/1000).toFixed(1);
+  const head=`<p>${vTile(h.cell.v,{cls:'mini'})} ${h.cell.ts?'ツモ':'ロン'}${h.u?`・裏ドラ${h.u}枚`:''}${h.ip?'・一発':''} → <b>${h.ans}</b>（${sec}秒${Q.ok&&h.ms<5000?'・速い！':''}）</p>
+    ${r?`<p>${r.yaku.map(y=>`${y.name} ${y.han}`).join('・')}${r.han-r.yakuHan?`・ドラ${r.han-r.yakuHan}（${[h.cell.dr?`ドラ${h.cell.dr}`:'',h.cell.ak?`赤${h.cell.ak}`:'',h.u?`裏${h.u}`:''].filter(Boolean).join('・')}）`:''} ＝ <b>${r.han}翻</b>${r.han<5?`・<b>${r.fu}符</b>`:''}${r.pay.limit?'（'+r.pay.limit+'）':''}</p>`:'<p>この牌でアガる形には役がありません（アガれません）。</p>'}
+    ${h.uraInds?`<p class="sub">裏ドラ表示牌 ${h.uraInds.map(i=>`${tLabel(i)}→${tLabel(nextDora(i))}`).join('、')}：手の中に${h.u}枚。</p>`:''}`;
+  openEx(Q.ok,`正解 <b>${h.ans}</b>（${sec}秒）`,`<div><h3>今回のアガリ</h3>${head}</div>${prepBody(null,h.ip?null:h.idx)}`,tenpaiHTML(Q.ctx));
 }
 function newTenpai(){
   const lv=levels.score;
-  const q=getQ('tenpai')||biasedGen(()=>genTenpaiQ(lv),tenpaiTags);
+  const q=getQ('tenpai')||biasedGen(()=>genPrepQ(lv),prepTags);
   if(!q){scoreKind='agari';return newScore();}
-  Q={type:'tenpai',...q,opts:tenpaiOpts(q),sel:q.rows.map(()=>null),cur:0,done:false};
+  Q={type:'tenpai',...q,style:prep.style,done:false};
+  if(Q.style==='table'){Q.opts=Q.cells.map(c=>prepOpts(Q,c));Q.sel=Q.cells.map(()=>null);Q.cur=0;}
+  else{Q.phase='prep';Q.sel=null;}
   drawTenpai();
-}
-function tenpaiHTML(ctx){
-  const concArr=toArr(ctx.conc);let melds='',units=0;
-  ctx.melds.forEach(m=>{
-    let h;
-    if(m.k==='chi'){h=tileHTML(m.t,{side:true})+tiles([m.t+1,m.t+2]);units+=3.34;}
-    else if(m.k==='pon'){h=tiles([m.t,m.t])+tileHTML(m.t,{side:true});units+=3.34;}
-    else if(m.k==='minkan'){h=tiles([m.t,m.t])+tileHTML(m.t,{side:true})+tileHTML(m.t);units+=4.34;}
-    else{h=tileHTML(m.t,{back:true})+tiles([m.t,m.t])+tileHTML(m.t,{back:true});units+=4;}
-    melds+=`<div class="meld">${h}</div>`;
-  });
-  units+=Math.max(0,ctx.melds.length-1)*.3;
-  const n=Math.max(concArr.length+.4,units,10.5);
-  return `<div class="row" style="--n:${n}">${tiles(concArr)}</div>`+(melds?`<div class="meldrow" style="--n:${Math.max(n,units+1)}">${melds}</div>`:'');
-}
-const tpAns=x=>x.r?x.r.pay.text:TP_NONE;
-function drawTenpai(){
-  const {ctx,rows}=Q,d=Q.done,n=rows.length;
-  const stepH=rows.map((x,i)=>{let c=Q.cur===i&&!d?'on':'';if(d)c=(Q.sel[i]===tpAns(x)?'ok':'ng')+(Q.cur===i?' on':'');
-    return `<button class="step tpstep ${c}" type="button" data-i="${i}"><span style="--tw:20px">${tileHTML(x.t)}</span><b>${Q.sel[i]==null?'—':Q.sel[i]}</b></button>`;}).join('');
-  const key=(v)=>{const cur=Q.sel[Q.cur],ans=tpAns(rows[Q.cur]);let k='';if(d){if(v===ans)k='ok';else if(v===cur)k='ng';}
-    return `<button class="key ${k}" type="button" data-v="${v}" aria-pressed="${cur===v}" ${d?'disabled':''}>${v}</button>`;};
-  const pad=`<div class="pad c3 tp">${Q.opts[Q.cur].map(key).join('')}${key(TP_NONE)}</div>`;
-  const who=(ctx.dealer?'親':'子')+'・'+(ctx.tsumo?'ツモ':'ロン');
-  render(`${courseSeg()}
-    <div class="qhead"><p class="prompt">どれを引いたら何点？</p>${stHTML()}</div>
-<!--CTRL-->
-    <div class="felt sbtot">
-      <div class="chips"><span class="chip em">${ctx.tsumo?'ツモ':'ロン'}で</span><span class="chip">${KAZE[ctx.bakaze-27]}場</span><span class="chip ${ctx.dealer?'em':''}">${KAZE[ctx.jikaze-27]}家・${ctx.dealer?'親':'子'}</span>${ctx.riichi?'<span class="chip">立直</span>':''}<span class="chip">ドラ${ctx.dora}${ctx.riichi&&ctx.dora?'（裏込み）':''}</span></div>
-      ${tenpaiHTML(ctx)}
-    </div>
-    <div class="steps" style="grid-template-columns:repeat(${n},1fr)">${stepH}</div>
-    <div class="hintrow">${backBtn(!d&&Q.cur>0)}<p class="hint">${tLabel(rows[Q.cur].t)}でアガったら？（${who}）</p></div>
-    ${pad}`);
-  bindCourse();
-  root.querySelectorAll('.tpstep').forEach(b=>b.onclick=()=>{Q.cur=+b.dataset.i;drawTenpai();});
-  if(!d){
-    root.querySelectorAll('.pad .key').forEach(b=>b.onclick=()=>{Q.sel[Q.cur]=b.dataset.v;if(Q.cur<n-1)Q.cur++;drawTenpai();});
-    root.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(Q.cur>0)Q.cur--;drawTenpai();});
-    setGo('答え合わせ',Q.sel.every(v=>v!=null),checkTenpai);
-  }else setGo('次の問題',true,next);
-}
-function checkTenpai(){
-  const {rows}=Q;Q.done=true;
-  const okEach=rows.map((x,i)=>Q.sel[i]===tpAns(x));Q.ok=okEach.every(Boolean);record(Q.ok);
-  const bad=rows.filter((x,i)=>!okEach[i]).flatMap(x=>x.r?scoreAllTags(x.ctx,x.r):['t:役なしの待ち']);
-  if(Q.ok)weakDecay(tenpaiTags(Q));else{weakAdd(bad);noteMiss('tenpai',{ctx:Q.ctx});}
-  const fi=okEach.indexOf(false);Q.cur=fi<0?0:fi;drawTenpai();
-  openEx(Q.ok,rows.map(x=>`${tLabel(x.t)} → <b>${tpAns(x)}</b>`).join('　'),tenpaiBody(okEach),tenpaiHTML(Q.ctx));
-}
-function tenpaiBody(okEach){
-  const {ctx,rows}=Q;
-  const ys=rows.map(x=>x.r?new Set(x.r.yaku.map(y=>y.name)):new Set());
-  const common=[...ys[0]].filter(n=>ys.every(s=>s.has(n)));
-  const body=rows.map((x,i)=>{
-    const mk=`<span class="okx ${okEach[i]?'o':'x'}">${okEach[i]?'○':'×'}</span>`;
-    if(!x.r){
-      return `<div class="waitrow"><div class="top">${tileHTML(x.t,{cls:'win'})}<b>役なし</b>${mk}</div><p class="sub">この牌でアガる形には役がひとつもありません${ctx.melds.some(m=>m.k!=='ankan')?'（鳴いているので立直・門前ツモもつかない）':''}。アガれないので、この待ちは実質「待ちではない」と考えます。</p></div>`;}
-    const r=x.r,own=r.yaku.filter(y=>!common.includes(y.name));
-    const lack=[...new Set(rows.flatMap(y=>y.r?y.r.yaku.map(z=>z.name):[]))].filter(nm=>!ys[i].has(nm)&&!common.includes(nm));
-    const fuX=r.chiitoi||r.pinfu?'':r.fuLines.filter(f=>!/^副底|^門前ロン|^ツモ$/.test(f[0])).map(f=>`${f[0].replace(/（.*?）/g,'')}＋${f[1]}符`).join('・');
-    return `<div class="waitrow"><div class="top">${tileHTML(x.t,{cls:'win'})}<b>${r.pay.text}</b>${mk}<span class="tag">${WAITNAME[r.wait]||''}待ち</span></div>
-      <p>${r.yaku.map(y=>`${y.name} ${y.han}`).join('・')}${ctx.dora?`・ドラ${ctx.dora}`:''} ＝ <b>${r.han}翻</b>${r.han<5?`・<b>${r.fu}符</b>`:''}${r.pay.limit?'（'+r.pay.limit+'）':''}</p>
-      ${own.length||lack.length?`<p class="sub">違い：${own.map(y=>`<b>＋${y.name}</b>`).join('・')}${own.length&&lack.length?'　':''}${lack.length?lack.map(n=>`${n}なし`).join('・'):''}</p>`:''}
-      ${fuX&&r.han<5?`<p class="sub">符の内訳（副底・アガリ方以外）：${fuX}</p>`:''}</div>`;
-  }).join('');
-  return `<div><h3>待ちごとの点数</h3>${body}</div>
-    <div><h3>覚え方</h3><ul class="guide"><li>同じ聴牌でも、<b>どの牌でアガるか</b>で平和・三色・一盃口などの役や、待ちの符（嵌張・辺張・単騎は+2符）が変わります。</li>
-    <li>実戦では、聴牌した時点で「高い方」「安い方」の点数を先に数えておくと、アガった瞬間に申告できます。</li></ul></div>`;
 }
 
 // ===== 待ち当て =====
@@ -3602,7 +3798,10 @@ function rStr(r){
 const RULESTR=()=>`ルール：喰いタン${rules.kuitan?'あり':'なし'}、切り上げ満貫${rules.kiriage?'あり':'なし'}、ツモ平和${rules.tsumoPinfu?'あり':'なし'}、連風牌の雀頭${rules.renpu}符`;
 function aiContext(){
   const q=Q;if(!q)return '';
-  if(q.type==='tenpai')return `【問題】聴牌形：どの牌でアガったら何点か\n手牌（13枚・副露除く）：${handStr(q.ctx.conc)}\n${ctxStr(q.ctx)}\n${RULESTR()}\n【アプリが計算した正解】\n${q.rows.map(x=>`${tLabel(x.t)}：${rStr(x.r)}`).join('\n')}\n【ユーザーの答え】\n${q.rows.map((x,i)=>`${tLabel(x.t)}：${q.sel[i]}`).join('\n')}`;
+  if(q.type==='tenpai'){const c=q.ctx;const head=`【問題】聴牌から点数を準備（${q.style==='live'?'実戦風：アガリ牌が出てから答える':'表：全パターンを答える'}）\n手牌（13枚・副露除く）：${handStr(c.conc)}\n場風:${KAZE[c.bakaze-27]} 自風:${KAZE[c.jikaze-27]}（${c.dealer?'親':'子'}） ${c.riichi?'立直あり':'立直なし'} ${c.honba?c.honba+'本場':''}${c.inds&&c.inds.length?' ドラ表示牌:'+c.inds.map(tLabel).join(','):''}${c.aka&&c.aka.length?' 手の赤5:'+c.aka.map(s=>tLabel(s*9+4)).join(','):''}${c.melds.length?'\n副露：'+meldStr(c.melds):''}\n${RULESTR()}`;
+    const cl=x=>`${tLabel(x.v.t)}${x.v.red?'(赤)':''} ${x.ts?'ツモ':'ロン'}${x.u?' 裏'+x.u:''}`;
+    if(q.style==='live'&&q.hit)return head+`\n【アガリ】${cl(q.hit.cell)}${q.hit.ip?' 一発':''}\n【アプリが計算した正解】${rStr(q.hit.cell.r)} → ${q.hit.ans}\n【ユーザーの答え】${q.sel}`;
+    return head+`\n【アプリが計算した正解】\n${q.cells.map(x=>`${cl(x)}：${rStr(x.r)} → ${x.ans}`).join('\n')}\n【ユーザーの答え】\n${q.cells.map((x,i)=>`${cl(x)}：${q.sel?q.sel[i]:''}`).join('\n')}`;}
   if(q.type==='score'&&q.sb==='scard'){const c=q.sc;return `【問題】渋川式ステップ5：${c.d?'親':'子'}・${SB_PAT[c.p].n}（${SBS_BASE[c.p]}符の表）・${c.h}翻が、符で${c.n}段階上がった（${c.fu}符）ときの点数\n考え方：40符＝門前ロンの表（ツモは平和ツモの表を1翻ずらす）、50符＝七対子の表を1翻ずらす、60符＝30符の表を1翻ずらす\n${RULESTR()}\n【正解】${q.ans}\n【ユーザーの答え】${q.sel}`;}
   if(q.type==='score'&&q.sb==='card'){const c=q.card,P=SB_PAT[c.p];return `【問題】渋川式の暗記カード：${c.d?'親':'子'}・${P.n}${P.tbl?'（'+P.tbl+'の表）':''}・${c.h}翻は何点？`+(q.yk?`\n（翻数のかわりに役名で出題：${q.yk.ys.map(y=>y.n).join('・')}${q.yk.open?'・鳴きあり':''}）`:'')+`\n${RULESTR()}\n【正解】${q.ans}\n【ユーザーの答え】${q.sel}`;}
   if(q.type==='score'&&(q.sb==='steps'||q.sb==='total')){
