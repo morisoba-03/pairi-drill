@@ -569,6 +569,8 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .lv button{padding:6px 10px}
 .kindrow .seg.c4{grid-template-columns:repeat(4,1fr)}
 .kindrow .seg.c3{grid-template-columns:repeat(3,1fr)}
+.tile.aka{outline:2px solid #D9362B;outline-offset:-1px}
+.tile.aka::after{content:'赤';position:absolute;right:-3px;top:-5px;font-size:max(9px,calc(var(--tw)*.36));line-height:1;font-weight:800;color:#fff;background:#D9362B;border-radius:4px;padding:1px 2px;z-index:2}
 .tile.aka svg [fill="#1A4B9A"],.tile.aka svg [fill="#1C7A45"],.tile.aka svg [fill="#161616"]{fill:#C4281D}
 .pfset{display:grid;gap:6px}.pfi{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .pfi input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--good)}.pfi span{display:flex;flex-direction:column;gap:2px}.pfi small{font-size:12px;color:var(--muted)}
@@ -576,7 +578,7 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .pfl button[aria-pressed="true"]{background:var(--good-bg);border-color:var(--good);font-weight:700}
 .pchip{display:inline-flex;align-items:center;gap:4px}.pti{display:inline-flex;gap:2px;--tw:18px}.pti .tile{width:var(--tw)}
 .ptabs{display:grid;grid-template-columns:repeat(3,1fr);margin:2px 0}.ptabs button{min-height:28px;padding:2px 6px;font-size:12px}
-.pad.tp .key{min-height:42px}.felt.prepf{padding:8px 3px 9px;gap:6px}.felt.prepf .chips .chip{min-height:28px;padding:2px 8px}
+.pad.tp .key{min-height:42px}.felt.prepf{padding:8px 3px 9px;gap:6px}.felt.prepf .chips{gap:4px}.felt.prepf .chips .chip{min-height:26px;padding:2px 7px;font-size:12px}
 .pgrid{display:grid;gap:3px;align-items:center;margin:2px 0}.pgrid .ph{text-align:center;font-size:12px;font-weight:700;opacity:.8}
 .pgrid .pv{display:flex;align-items:center;gap:2px}.pgrid .pv .tile{width:var(--tw)}.pgrid .pv small{font-size:10px;color:var(--bad);font-weight:700}
 .pcell{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:3px 4px;font-weight:700;font-size:14px;min-height:31px}
@@ -587,7 +589,7 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .tile.mini{width:18px;vertical-align:middle}
 .ykbtn{flex:none;margin-left:auto;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-size:12px;font-weight:700;padding:4px 10px;min-height:30px}
 .ykbtn[aria-pressed="true"]{background:var(--good-bg);border-color:var(--good)}
-.ykh{font-size:12px;color:var(--muted)}.pad.tp.dense .key{min-height:34px}.hintrow .hint{line-height:1.35}.okc{color:var(--good)}.ngc{color:var(--bad)}
+.ykh{font-size:12px;color:var(--muted)}.akachip{background:#D9362B!important;color:#fff!important;border-color:#D9362B!important;font-weight:800}.pad.tp.dense .key{min-height:34px}.hintrow .hint{line-height:1.35}.okc{color:var(--good)}.ngc{color:var(--bad)}
 .pcell.ok{color:var(--good)}.pcell.ng{color:var(--bad)}
 .goro{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.gch{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:10px;padding:3px 7px;min-width:44px}
 .gch small{font-size:11px;opacity:.75}.gch em{font-style:normal;font-size:10px;font-weight:700}.gch.on{background:var(--good-bg);border-color:var(--good)}
@@ -3034,6 +3036,7 @@ function prepChips(ctx){
   if(ctx.riichi)c.push(`<span class="chip em">立直</span>`);
   if(ctx.honba)c.push(`<span class="chip">${ctx.honba}本場</span>`);
   if(ctx.inds&&ctx.inds.length)c.push(`<span class="chip pchip">ドラ表示 <span class="pti">${tiles(ctx.inds)}</span></span>`);
+  if(ctx.aka&&ctx.aka.length)c.push(`<span class="chip akachip" aria-label="手の中の赤5 ${ctx.aka.length}枚">赤${ctx.aka.length}</span>`);
   return `<div class="chips">${c.join('')}</div>`;
 }
 const vLabel=v=>tLabel(v.t)+(v.red?'（赤）':'');
@@ -3058,7 +3061,7 @@ function openPrepSet(){
 }
 // ---- 表で準備 ----
 // 出題画面で「役」を見せるか（ボタン1つで切り替え）
-function ykText(c){if(!c.r)return '役なし（アガれない）';const d=c.ctx.dora;return c.r.yaku.map(y=>y.name).concat(d?['ドラ'+d]:[]).join('・');}
+function ykText(c){if(!c.r)return '役なし（アガれない）';const u=c.u||0;const parts=[c.dr?'ドラ'+c.dr:'',c.ak?'赤'+c.ak:'',u?'裏'+u:''].filter(Boolean);return c.r.yaku.map(y=>y.name).concat(parts).join('・');}
 const ykBtn=()=>`<button type="button" class="ykbtn" data-yk aria-pressed="${prep.y}">役 ${prep.y?'ON':'OFF'}</button>`;
 function bindYk(){root.querySelectorAll('[data-yk]').forEach(b=>b.onclick=()=>{prep.y=!prep.y;savePrep();drawTenpai();});}
 function drawPrepTable(){
@@ -3069,7 +3072,7 @@ function drawPrepTable(){
   const tabs=uras.length>1?`<div class="seg c3 ptabs" role="group" aria-label="裏ドラ">${uras.map(u=>{const idx=cells.map((x,i)=>x.u===u?i:-1).filter(i=>i>=0);const full=idx.every(i=>Q.sel[i]!=null);
     return `<button type="button" data-ut="${u}" aria-pressed="${u===ut}">${u?'裏'+u+'枚':'裏なし'}${full?(idx.every(i=>Q.sel[i]===cells[i].ans)?' ○':' ×'):''}</button>`;}).join('')}</div>`:'';
   const grid=`<div class="pgrid${vars.length>=4?' dense':''}" style="grid-template-columns:auto repeat(${agaris.length},1fr)"><span></span>${agaris.map(ts=>`<span class="ph">${ts?'ツモ':'ロン'}</span>`).join('')}
-    ${vars.map(v=>`<span class="pv" style="--tw:20px">${vTile(v)}${v.red?'<small>赤</small>':''}</span>${agaris.map(ts=>cellBtn(ci(v,ts,ut))).join('')}`).join('')}</div>`;
+    ${vars.map(v=>`<span class="pv" style="--tw:20px">${vTile(v)}</span>${agaris.map(ts=>cellBtn(ci(v,ts,ut))).join('')}`).join('')}</div>`;
   const answered=Q.sel[Q.cur]!=null;
   const key=v=>{const cur=Q.sel[Q.cur];let k='';if(answered){if(v===c.ans)k='ok';else if(v===cur)k='ng';}
     return `<button class="key ${k}" type="button" data-v="${v}" aria-pressed="${cur===v}" ${answered||Q.lock?'disabled':''}>${v}</button>`;};
