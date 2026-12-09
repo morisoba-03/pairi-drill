@@ -562,12 +562,13 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .rb{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}.kb{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn)}
 .griv{display:flex;flex-wrap:wrap;align-items:flex-end;gap:1px;min-height:26px}
 .gside .gopp{--tw:20px}
+.gtbl.small .gside{display:grid}.gtbl.small .gside:nth-child(2){display:none}.gtbl.small .gcen{grid-column:1 / -1}
 .griv .tile,.ghand-rv .tile,.gmeld .tile{margin-bottom:3px}
 .tile.tk{opacity:.3}
 .gmeld{display:flex;gap:4px;justify-content:flex-end}
 .gm{position:relative;display:inline-flex;align-items:flex-end}
 .gside{display:grid;grid-template-columns:1fr 1fr;gap:3px}
-.gcen{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 10px;font-size:12px;font-weight:700;--tw:23px;padding:1px 0}
+.gcen{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:3px 10px;font-size:12px;font-weight:700;--tw:22px;padding:2px 4px;border:1px dashed var(--line);border-radius:10px;min-width:0}
 .gcen b{font-size:14px}
 .gdora{display:inline-flex;align-items:center;gap:2px}.gdora .tile{margin-bottom:2px}
 .gopp.me{--tw:22px}
@@ -587,7 +588,7 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .gab{flex:1;min-width:0;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
 .gdrw{flex:none;display:flex;flex-direction:column;align-items:center;padding:0 2px 13px;border-left:1px dashed var(--line);padding-left:8px}
 .gdrw small{font-size:10px;font-weight:800;color:var(--muted);line-height:1.2}
-.gdrw .gtile{--tw:38px}
+.gdrw .gtile{--tw:var(--hw)}
 .gbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:0 14px;min-height:38px;font-weight:800;font-size:14px}
 .gbtn.hot{background:var(--bad);color:#fff;border-color:var(--bad)}
 .gbtn.go{background:var(--felt);color:var(--felt-ink);border-color:var(--felt)}
@@ -595,7 +596,7 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .gbtn.on{background:var(--sel);color:var(--sel-ink)}
 .ghint{font-size:13px;color:var(--muted);font-weight:700;text-align:center}
 .gtabs{align-self:stretch;display:grid;grid-template-columns:1fr 1fr 1fr 44px}
-.gtbl.small .gopp,.gtbl.small .gside{display:none}
+.gtbl.small .gopp{display:none}
 .gtbl.small .gopp.me{display:none}
 .gtabs button{padding:4px 6px;min-height:32px}
 .gtabs button.alert[aria-pressed="false"]{color:var(--bad)}
@@ -4529,7 +4530,7 @@ function gOppHTML(q){
 }
 function gCenterHTML(){
   const ura=GM.over&&GM.over.type==='win'&&GM.over.ura&&GM.over.uraFlipped;
-  const cd=GM._cond;return `<div class="gcen"><span>${GM.roundLabel||KAZE[GM.bakaze-27]+'1局'}${GM.honba?` ${GM.honba}本場`:''}</span>${cd?`<span class="gcond">トップ差${cd.gap}</span>`:''}<span class="gdora">ドラ表示 ${gInds().map(id=>gT(id)).join('')}</span>${ura?`<span class="gdora">裏 ${gUras().map(id=>gT(id)).join('')}</span>`:''}<span>残り<b>${GM.wall.length}</b></span>${GM.kyotaku?`<span>供託${GM.kyotaku}</span>`:''}${GM.over?'':`<button type="button" class="gpeek" data-ga="peek" aria-pressed="${gPeek}">${gPeek?'手牌を隠す':'CPUの手'}</button>`}</div>`;
+  const cd=GM._cond;return `<div class="gcen"><span>${GM.roundLabel||KAZE[GM.bakaze-27]+'1局'}${GM.honba?` ${GM.honba}本場`:''}</span>${cd?`<span class="gcond">トップ差${cd.gap}</span>`:''}<span class="gdora">ドラ ${gInds().map(id=>gT(id)).join('')}</span>${ura?`<span class="gdora">裏 ${gUras().map(id=>gT(id)).join('')}</span>`:''}<span>残り<b>${GM.wall.length}</b></span>${GM.kyotaku?`<span>供託${GM.kyotaku}</span>`:''}${GM.over?'':`<button type="button" class="gpeek" data-ga="peek" aria-pressed="${gPeek}">${gPeek?'手牌を隠す':'CPUの手'}</button>`}</div>`;
 }
 // 手牌の上に出す符のラベル（暗刻・役牌の対子）。キーは各まとまりの先頭の牌id
 function gHandFu(list){
@@ -4552,7 +4553,7 @@ function gHandHTML(){
   const okT=id=>{if(!myTurn)return false;const t=kd(id);if(pre&&pre.ban.includes(t))return false;if(rsel){const x=pre.all.find(y=>y.t===t);return x&&x.s===0;}return !P.riichi||id===drawn;};
   const btn=(id,extra='')=>{const ok=okT(id),b=fub[id];return `<button type="button" class="gtile ${GM.sel===id?'sel':''} ${myTurn&&id===drawn&&GM.effDraw?'eff':''} ${myTurn&&!ok?'x':''} ${extra}" data-id="${id}" ${ok?'':'disabled'} aria-label="${tLabel(kd(id))}${isRedId(id)?'（赤）':''}">${b?`<span class="gfub" style="--k:${b.k}">${b.t}</span>`:''}${gT(id)}${rk[kd(id)]?`<span class="grk${rk[kd(id)]===1?' r1':''}">${rk[kd(id)]}</span>`:''}</button>`;};
   const n=list.length+(P.melds.length?P.melds.reduce((a,m)=>a+m.ids.length,0)*0.72+0.6:0)+0.6;
-  GM._drawnBtn=myTurn&&GM.phase==='act'&&drawn!=null&&P.hand.includes(drawn)?`<span class="gdrw"><small>ツモ</small>${btn(drawn,'drawn')}</span>`:'';
+  GM._drawnBtn=myTurn&&GM.phase==='act'&&drawn!=null&&P.hand.includes(drawn)?`<span class="gdrw" style="--hw:min(36px,calc((min(100vw,600px) - 26px) / ${Math.max(n,13.4)}))"><small>ツモ</small>${btn(drawn,'drawn')}</span>`:'';
   return `<div class="ghand" style="--n:${Math.max(n,13.4)}">${list.map(id=>btn(id)).join('')}${P.melds.length?`<span class="gsp"></span><span class="gmy">${gMeldHTML(P,true)}</span>`:''}</div>`;
 }
 function gActsHTML(){
@@ -4739,9 +4740,8 @@ function drawGame(){
   const over=GM.over;
   const banner=GM.banner;GM.banner=null;
   render(`<div class="gtbl${gBig&&!over?' small':''}">
-    ${gOppHTML(2)}
+    <div class="gside">${gOppHTML(2)}${gCenterHTML()}</div>
     <div class="gside">${gOppHTML(3)}${gOppHTML(1)}</div>
-    ${gCenterHTML()}
     <div class="gopp me"><div class="gname"><b>自分</b><small>${KAZE[gWind(0)-27]}${GM.dealer===0?'・親':''}</small>${GM.P[0].riichi?'<em class="rb">立直</em>':''}<small class="gsc">${GM.scores[0]}</small></div><div class="griv">${gRiverHTML(GM.P[0])}</div></div>
     ${banner?`<div class="gban">${banner}</div>`:''}
   </div>
