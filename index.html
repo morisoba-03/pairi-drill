@@ -637,6 +637,7 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .gb[aria-pressed="false"]{color:var(--muted)}
 .grk{position:absolute;left:0;right:0;top:100%;font-size:10px;line-height:12px;font-weight:800;text-align:center;color:var(--muted);pointer-events:none}
 .grk.r1{color:var(--good)}
+.grk.shb{color:var(--muted);opacity:.6;font-weight:500;text-decoration:underline dotted}
 .gfub{min-width:max-content}
 .gb[disabled]{opacity:.45}
 .gover{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
@@ -4300,8 +4301,13 @@ function cpuWantsCall(q,p,id,opts){
 // ---- 進行 ----
 const gSnap=()=>{gUndo.push(JSON.stringify(GM));if(gUndo.length>60)gUndo.shift();gSave();};
 // 途中経過の保存（開き直したら続きから）
-function gSave(){if(!GM)return;try{KV.setItem('pairi:gm',JSON.stringify({v:1,GM:JSON.parse(JSON.stringify(GM)),undo:gUndo.slice(-12)}));}catch(e){}}
-function gLoad(){try{const o=JSON.parse(KV.getItem('pairi:gm')||'null');if(!o||o.v!==1||!o.GM||!o.GM.P)return false;GM=o.GM;gUndo=o.undo||[];
+// 保存用に軽くする（局の打牌記録は要点だけ・分析の途中結果は捨てる）
+function gLite(o){o=typeof o==='string'?JSON.parse(o):JSON.parse(JSON.stringify(o));
+  delete o.pre;delete o._ao;delete o._drawnBtn;delete o._cond;
+  if(o.evals)o.evals=o.evals.map(e=>({turn:e.turn,t:e.t,grade:e.grade,gtext:e.gtext,best:{t:e.best.t},pf:e.pf?{act:e.pf.act,rec:{t:e.pf.rec.t}}:null}));
+  return o;}
+function gSave(){if(!GM||GM.review)return;try{KV.setItem('pairi:gm',JSON.stringify({v:2,GM:gLite(GM),undo:gUndo.slice(-6).map(u=>JSON.stringify(gLite(u)))}));}catch(e){}}
+function gLoad(){try{const o=JSON.parse(KV.getItem('pairi:gm')||'null');if(!o||!(o.v===1||o.v===2)||!o.GM||!o.GM.P)return false;GM=o.GM;gUndo=o.undo||[];
   if(GM.prompt&&GM.prompt.kind==='turn')GM.pre=gPreAnalysis();GM.banner='前回の続きから';return true;}catch(e){return false;}}
 function gSleep(ms,force){
   const tok=gTok;
@@ -4513,6 +4519,8 @@ function gUserDiscard(id,riichi,auto){
     }
   }
   const ev={turn:P.river.length+1,t,red:isRedId(id),grade,gtext,best,me,list:pre.list.slice(0,6),pf:pre.pf,thr:pre.thr,riichi,V:gVisible(0),route:pre.route.name,altH:gAltHTML(pre,t)};GM.lastUke=me.uke;
+  if(GM.review){gReviewAnswer(ev);return;}
+  if(!auto&&(grade==='ok'||grade==='bad'))gReviewAdd(t,grade,gtext,!!pre.pf);
   if(!auto){if(pre.pf){gstat.pfN++;if(grade==='best'||grade==='good')gstat.pfOk++;}else gstat['eff'+{best:'Best',good:'Good',ok:'Ok',bad:'Bad'}[grade]]++;saveGstat();}
   if(!auto){GM.evals.push(ev);GM.lastEval=ev;gTab='eval';GM.tapNext=true;}GM.showHint=false;
   GM.prompt=null;gDiscard(0,id,riichi);GM.pre=null;
@@ -4619,9 +4627,9 @@ function gHandHTML(){
   const pre=GM.pre;const rsel=GM.rsel;
   const list=P.hand.filter(id=>id!==drawn||!myTurn||GM.phase!=='act').sort((a,b)=>a-b);
   const fub=gHandFu(list);
-  const rk={},sf={};if(myTurn&&pre&&!P.riichi){const L=pre.list;L.forEach(x=>{rk[x.t]=gRankOf(L,x);if(x.dg&&pre.thr.length)sf[x.t]=gRank(x.dg.danger);});}
+  const rk={},sf={},bk={};if(myTurn&&pre&&!P.riichi){const L=pre.list;L.forEach(x=>{rk[x.t]=gRankOf(L,x);if(gset.shmark!==false&&x.s>L[0].s)bk[x.t]=1;if(x.dg&&pre.thr.length)sf[x.t]=gRank(x.dg.danger);});}
   const okT=id=>{if(!myTurn)return false;const t=kd(id);if(pre&&pre.ban.includes(t))return false;if(rsel){const x=pre.all.find(y=>y.t===t);return x&&x.s===0;}return !P.riichi||id===drawn;};
-  const btn=(id,extra='')=>{const ok=okT(id),b=fub[id];return `<button type="button" class="gtile ${GM.sel===id?'sel':''} ${myTurn&&id===drawn&&GM.effDraw?'eff':''} ${myTurn&&!ok?'x':''} ${extra}" data-id="${id}" ${ok?'':'disabled'} aria-label="${tLabel(kd(id))}${isRedId(id)?'（赤）':''}">${b?`<span class="gfub" style="--k:${b.k}">${b.t}</span>`:''}${gT(id)}${rk[kd(id)]?`<span class="grk${rk[kd(id)]===1?' r1':''}">${rk[kd(id)]}${sf[kd(id)]?`<i class="gsf r${sf[kd(id)]}">${sf[kd(id)]}</i>`:''}</span>`:''}</button>`;};
+  const btn=(id,extra='')=>{const ok=okT(id),b=fub[id];return `<button type="button" class="gtile ${GM.sel===id?'sel':''} ${myTurn&&id===drawn&&GM.effDraw?'eff':''} ${myTurn&&!ok?'x':''} ${extra}" data-id="${id}" ${ok?'':'disabled'} aria-label="${tLabel(kd(id))}${isRedId(id)?'（赤）':''}">${b?`<span class="gfub" style="--k:${b.k}">${b.t}</span>`:''}${gT(id)}${rk[kd(id)]?`<span class="grk${rk[kd(id)]===1?' r1':''}${bk[kd(id)]?' shb':''}">${rk[kd(id)]}${sf[kd(id)]?`<i class="gsf r${sf[kd(id)]}">${sf[kd(id)]}</i>`:''}</span>`:''}</button>`;};
   const n=list.length+(P.melds.length?P.melds.reduce((a,m)=>a+m.ids.length,0)*0.72+0.6:0)+0.6;
   GM._drawnBtn=myTurn&&GM.phase==='act'&&drawn!=null&&P.hand.includes(drawn)?`<span class="gdrw" style="--hw:min(36px,calc((min(100vw,600px) - 26px) / ${Math.max(n,13.4)}))"><small>ツモ</small>${btn(drawn,'drawn')}</span>`:'';
   return `<div class="ghand" style="--n:${Math.max(n,13.4)}">${list.map(id=>btn(id)).join('')}${P.melds.length?`<span class="gsp"></span><span class="gmy">${gMeldHTML(P,true)}</span>`:''}</div>`;
@@ -4651,6 +4659,42 @@ const gRank=d=>d<=0.01?'A':d<1?'B':d<2.2?'C':d<3.6?'D':'E';
 function gDangerBadge(dg){const r=gRank(dg.danger);return `<span class="dgb r${r}">${r}</span><small>${dg.label||''}</small>`;}
 function gPFHTML(pf){if(!pf)return '';const L={push:'押し',mawashi:'回し打ち',fold:'降り'};
   return `<div class="gpf ${pf.act}"><b>押し引き：${L[pf.act]}</b>　おすすめ <span style="--tw:18px;display:inline-block;vertical-align:middle">${tileHTML(pf.rec.t)}</span><p>${pf.text}</p><ul>${pf.why.map(w=>`<li>${w}</li>`).join('')}</ul></div>`;}
+// ===== 間違えた局面の復習 =====
+// △×を付けた打牌の局面を保存し、あとで同じ局面から打ち直す（正解すると卒業）
+let gStash=null;
+function gReviewList(){return LS.get('greview',[]);}
+function gReviewAdd(t,grade,gtext,def){
+  try{const o=JSON.parse(JSON.stringify(GM));o.wallLen=o.wall.length;o.wall=[];
+    ['pre','_cond','_ao','_drawnBtn','over','quizzes','evals','lastEval','userCalls','dealt','banner','sel','rsel','showHint','lastUke','effDraw'].forEach(k=>delete o[k]);
+    const L=gReviewList();L.push({id:Date.now()+'_'+Math.random().toString(36).slice(2,6),s:o,t,grade,gtext,def,tries:0});while(L.length>30)L.shift();LS.set('greview',L);}catch(e){}
+}
+function gReviewStart(i){
+  const L=gReviewList();if(!L.length){openSheet(`<h2>📝 復習</h2><p>まだ復習する局面はありません。実戦で△や×を付けた打牌があると、ここにたまります。</p><button class="primary" type="button" id="cls">閉じる</button>`,()=>$('#cls').onclick=closeSheet);return;}
+  if(!GM||!GM.review){gPause();gStash={GM,undo:gUndo};}
+  const it=L[Math.min(i||0,L.length-1)];const o=JSON.parse(JSON.stringify(it.s));o.wall=Array(o.wallLen||0).fill(0);
+  GM=o;GM.review={id:it.id,idx:Math.min(i||0,L.length-1),n:L.length,prev:it};GM.prompt={kind:'turn'};GM.over=null;GM.evals=[];GM.sel=null;GM.rsel=false;
+  GM.canTsumo=false;GM.kanOpts=[];GM.pre=gPreAnalysis();gUndo=[];gTab='eval';GM.banner=`復習 ${GM.review.idx+1}/${L.length}`;drawGame();
+}
+function gReviewAnswer(ev){
+  const R=GM.review,ok=ev.grade==='best'||ev.grade==='good';
+  let L=gReviewList();const it=L.find(x=>x.id===R.id);
+  if(ok)L=L.filter(x=>x.id!==R.id);else if(it)it.tries=(it.tries||0)+1;
+  LS.set('greview',L);
+  GM.review.done={ev,ok,left:L.length};GM.lastEval=ev;GM.prompt=null;GM.sel=null;drawGame();
+}
+function gReviewEnd(){
+  if(gStash){GM=gStash.GM;gUndo=gStash.undo;gStash=null;}else GM=null;
+  if(!GM){gStart();return;}
+  drawGame();if(!GM.over&&!GM.prompt)gLoop();else if(gAutoCutOK())gAutoCut();
+}
+function gReviewHTML(){
+  const R=GM.review,d=R.done,p=R.prev;
+  if(!d)return `<div class="gpf mawashi"><b>📝 復習 ${R.idx+1}/${R.n}</b><p>前に${p.def?'危険な相手がいる場面で':''}△か×になった局面です。もう一度、切る牌を選んでください。</p></div>`;
+  const ev=d.ev;
+  return `<div class="gpf ${d.ok?'':'fold'}"><b>${d.ok?'⭕ 正解！この局面は復習リストから外れました':'もう一度復習リストに残します'}</b><p class="gsub">前回は ${tLabel(p.t)} を切って「${p.gtext}」でした。</p></div><div class="gmrow">${d.left?`<button type="button" class="primary" data-ga="rvnext">次の問題（残り${d.left}）</button>`:'<span class="gsub">復習はすべて終わりました！</span>'}<button type="button" class="ghost" data-ga="rvend">実戦に戻る</button></div>`+
+    `<div class="gevh">${gGradeHTML(ev)} ${tLabel(ev.t)} を切りました：${ev.gtext}</div>`+
+    (ev.best.t!==ev.t?`<p class="gsub">総合1位は ${tLabel(ev.best.t)}${ev.pf&&ev.pf.act!=='push'?`／押し引きのおすすめは ${tLabel(ev.pf.rec.t)}`:''}</p>`:'')+gPFHTML(ev.pf)+gListHTML(ev.list,ev.t,ev.thr&&ev.thr.length,ev.V);
+}
 // ===== セオリー集（雀太郎ちゃんねるの解説動画で紹介されているもの） =====
 const THEO='📺';
 // 守備：牌tが相手qに対してどうか（理由に添えるセオリー）
@@ -4857,11 +4901,23 @@ function gValueHTML(t,compact){
   return `<div class="gval"><b>💰 打点アップのヒント</b><ul>${eff.map(e=>`<li>${e}</li>`).join('')}${main.map(p=>`<li>${p.text}</li>`).join('')}${!main.length&&base?`<li>${base.text}</li>`:''}</ul><p class="gsub">受け入れが少し減っても、打点が大きく上がるなら狙う価値があります。</p></div>`;
 }
 // 仮選択した牌の解説（牌効率と危険度）
+// 解説「要点だけ」：順位とその理由、いちばん大事なセオリー1つ、危険度
+function gSelBrief(t,me,best,rank){
+  const pre=GM.pre,sh=x=>x.s===0?'聴牌':x.s+'向聴',L=pre.list,rk=x=>gRankOf(L,x);
+  const above=L.filter(x=>rk(x)<rank).pop(),below=L.find(x=>rk(x)>rank);
+  let h=`<p><b>${rank}位</b>／${L.length}種類　切ると<b>${sh(me)}</b>・受け入れ<b>${me.cnt}枚</b>${me.s>best.s?' <span class="gng">（向聴数が戻る）</span>':''}</p>`;
+  h+=`<p>${above?gWhyBetter(above,me):below?gWhyBetter(me,below):''}</p>`;
+  const th=gTheoryEff(t);if(th.length)h+=`<p class="gsub">📺 ${th[0]}</p>`;
+  if(pre.riichiOK&&(pre.all.find(x=>x.t===t)||{}).s===0){const ra=gTheoryRiichi(t).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();h+=`<p class="gsub">${ra.slice(0,140)}</p>`;}
+  if(pre.thr.length&&me.dg){const d=me.dg;h+=`<p><b>危険度</b>：${gDangerBadge(d)} ${(d.reasons||[])[0]||''}</p>`;if(pre.pf)h+=`<p class="gsub">押し引き：${({push:'押し',mawashi:'回し打ち',fold:'降り'})[pre.pf.act]}（おすすめ ${tLabel(pre.pf.rec.t)}）</p>`;}
+  return h+`<p class="gsub">（≡メニューで「詳しく」に切り替えると、受け入れの牌・順位表・打点ヒントなども表示）</p>`;
+}
 function gSelHTML(id){
   const pre=GM.pre,t=kd(id),me=pre.list.find(x=>x.t===t);if(!me)return '';
   const best=pre.list[0],sh=x=>x.s===0?'聴牌':x.s+'向聴';
   const rank=gRankOf(pre.list,me);
   let h='';
+  if(gset.detail==='brief')return gSelBrief(t,me,best,rank);
   h+=`<p><b>牌効率</b><small>（${pre.route.name}）</small>：切ると<b>${sh(me)}</b>・受け入れ<b>${me.uke.length}種${me.cnt}枚</b></p><p class="gsub">総合順位：<b>${rank}位</b>／${pre.list.length}種類（向聴数→受け入れ枚数（ドラ1枚は受け入れ${me.D||4}枚分）→種類→セオリーの切り順で比べています）</p>`+gRankWhyHTML(t);
   h+=gUkeHTML(me.uke,gVisible(0),17)+'<p class="gsub">牌の下の数字は残り枚数（自分から見えていない枚数）</p>';
   if(me.s>best.s)h+=`<p class="gng">向聴数が戻ります（${sh(best)}→${sh(me)}）</p>`;
@@ -4951,7 +5007,7 @@ function gDangerPanel(){
 function gPanelHTML(){
   const thr=GM.pre?GM.pre.thr:gThreats(0);
   const tabs=[['eval','評価'],['score','点数・符'],['danger','危険度'+(thr.length?' ●':'')]];
-  const body=GM.prompt&&GM.prompt.kind==='quiz'&&gTab!=='danger'?gQuizHTML():gTab==='score'?gScorePanel():gTab==='danger'?gDangerPanel():gEvalPanel();
+  const body=GM.review&&(GM.review.done||gTab==='eval')&&!(GM.sel!=null&&!GM.review.done)?gReviewHTML()+(GM.review.done?'':gEvalPanel()):GM.prompt&&GM.prompt.kind==='quiz'&&gTab!=='danger'?gQuizHTML():gTab==='score'?gScorePanel():gTab==='danger'?gDangerPanel():gEvalPanel();
   return `<div class="gpanel">${body}</div><div class="gtrow"><div class="seg gtabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" data-gt="${k}" aria-pressed="${gTab===k}" class="${k==='danger'&&thr.length?'alert':''}">${l}</button>`).join('')}<button type="button" data-ga="big" aria-pressed="${gBig}" aria-label="${gBig?'卓を表示':'解説を大きく'}">${gBig?'卓':'⇕'}</button></div></div>`;
 }
 function gBarHTML(){
@@ -5033,7 +5089,7 @@ function gSummaryHTML(){
   const miss=evs.filter(e=>e.grade==='ok'||e.grade==='bad');
   return `<div class="gsum"><b>この局の打牌：${evs.length}打</b>　◎${cnt('best')} ○${cnt('good')} △${cnt('ok')} ×${cnt('bad')}
     ${miss.length?`<ul>${miss.map(e=>`<li>${e.turn}巡目 ${tLabel(e.t)} → ${GRADE[e.grade][0]} ${e.gtext}${e.best.t!==e.t?`。おすすめは ${tLabel(e.pf&&e.pf.act!=='push'?e.pf.rec.t:e.best.t)}`:''}</li>`).join('')}</ul>`:'<p>すべて最善かほぼ同じでした。</p>'}</div>
-    ${gStatLine()}<div class="gmrow"><button type="button" class="ghost" data-ga="stats">📊 成績と苦手</button><button type="button" class="primary" data-ga="new">次の局へ</button></div>`;
+    ${gStatLine()}<div class="gmrow"><button type="button" class="ghost" data-ga="stats">📊 成績と苦手</button><button type="button" class="primary" data-ga="new">次の局へ</button></div>${gReviewList().length?`<button type="button" class="ghost" data-ga="review" style="width:100%">📝 間違えた局面を復習する（${gReviewList().length}問）</button>`:''}`;
 }
 function gStatLine(){const s=gstat;return `<p class="gsub">通算 ${s.hands}局・アガリ${s.wins}回・放銃${s.deal}回${s.declN?`・点数申告 ${s.declOk}/${s.declN}正解`:''}${s.chkN?`・検算 ${s.chkOk}/${s.chkN}正解`:''}</p>`;}
 function gShibuDetail(ctx,r){
@@ -5093,6 +5149,9 @@ function gBind(){
     else if(a==='flip'){GM.over.uraFlipped=true;gDeclStart();drawGame();}
     else if(a==='hint'){GM.showHint=true;drawGame();}
     else if(a==='hintoff'){GM.showHint=false;drawGame();}
+    else if(a==='rvnext')gReviewStart(0);
+    else if(a==='rvend')gReviewEnd();
+    else if(a==='review'){closeSheet&&0;gReviewStart(0);}
     else if(a==='ptbl')gPtsSheet(GM.dealer===0,false);
     else if(a==='sbref')openRef();
     else if(a==='big'){gBig=!gBig;drawGame();}
@@ -5104,6 +5163,7 @@ function gBind(){
     else if(a==='next')gNextTap();
     else if(a==='undo')gUndoStep();
     else if(a==='speed'){const k=Object.keys(GSPD_L);gset.speed=k[(k.indexOf(gset.speed)+1)%k.length];saveGset();if(gWaiter&&gWaiter.res&&gset.speed!=='tap')gNextTap();drawGame();}
+    else if(a==='new'&&GM.review){gReviewEnd();}
     else if(a==='new'){if(GM.over||gArm){gArm=false;gStart();}else{gArm=true;drawGame();setTimeout(()=>{if(gArm){gArm=false;if(mode==='game')drawGame();}},2500);}}
     else if(a==='ai')gAskAI();
     else if(a==='detail')gOpenDetail();
@@ -5156,6 +5216,7 @@ function gHelp(){openSheet(`<h2>実戦モードの使い方</h2><ul class="guide
 <li><b>↶ 戻る</b>で1つ前の判断に戻ってやり直せます。<b>⏩</b>でCPUの速さ（ゆっくり／ふつう／速い／タップ）を切り替え。「タップ」は自分が切ったあと1回タップすると、次に自分の番か鳴きの確認が来るまで自動で進みます。<b>鳴きあり／なし</b>で、鳴ける牌が出たときの確認を出すかどうかを切り替え</li>
 <li><b>≡</b>メニューで、テーマ（点数練習＝1向聴スタート・押し引き・鳴き判断・親番・オーラス条件）を選んだり、段階申告・待ち当てクイズのオン／オフ、成績と苦手の確認ができます</li>
 <li>受け入れの牌の下の数字は残り枚数。有効牌をツモると緑の枠で知らせます。「CPUの手」でCPUの手牌を見て、危険度の答え合わせもできます</li>
+<li>△・×になった打牌の局面は自動で保存され、≡メニューの「📝 復習」で打ち直せます（正解すると卒業）。≡メニューでは、解説の量（要点だけ／詳しく）と、向聴数が戻る牌の色分けも切り替えられます</li>
 <li>📺の付いた解説（牌効率・立直判断・守備のセオリー）は、YouTube「雀太郎ちゃんねる」の解説動画で紹介されているセオリーをもとにしています</li>
 <li><b>⇕</b>で卓を隠して解説を大きく表示。<b>🤖 AI</b>はClaude版でだけ使えます</li></ul>
 <p class="gsub">ルール：東1局のみ・喰いタンあり・赤ドラ各1枚。槍槓・ダブロン・途中流局はありません。</p><button class="primary" type="button" id="cls">はじめる</button>`,()=>$('#cls').onclick=closeSheet);}
@@ -5164,6 +5225,7 @@ function newGame(){if(!LS.get('gHelp',false)){LS.set('gHelp',true);gHelp();}if(!
 // ===== 実戦：テーマ・成績・クイズなどの追加機能 =====
 const GTHEME={free:['自由','ふつうの1局'],iishan:['点数練習','自分の配牌が1向聴から始まる。すぐ聴牌するので、点数計算をたくさん練習できる'],oshi:['押し引き','CPUの1人が1向聴から始まり、早い立直が来やすい'],naki:['鳴き判断','役牌の対子がある配牌から始まり、鳴くかどうかの判断が多く出る'],oya:['親番','自分が必ず親（東家）'],orasu:['オーラス条件','南4局で自分は2着か3着。トップになれる点数（逆転条件）を考えて打つ']};
 if(!GTHEME[gset.theme])gset.theme='free';
+if(gset.detail==null)gset.detail='full';if(gset.shmark==null)gset.shmark=true;
 const gStatDef={effBest:0,effGood:0,effOk:0,effBad:0,pfN:0,pfOk:0,callN:0,callOk:0,quizN:0,quizOk:0,quizHit:0,quizAll:0,fuN:0,fuOk:0,hanN:0,hanOk:0,orN:0,orOk:0,dealRank:{}};
 gstat=Object.assign({},gStatDef,gstat);
 let gPeek=false;
@@ -5320,11 +5382,13 @@ function gMenu(){
   openSheet(`<h2>実戦メニュー</h2>
   <p><b>テーマを選んで新しい局</b></p><div class="gthm">${Object.entries(GTHEME).map(([k,[l,d]])=>`<button type="button" class="gthb ${gset.theme===k?'on':''}" data-gth="${k}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
   <p><b>点数の計算・解説</b></p><div class="seg c2" role="group"><button type="button" data-gcm="normal" aria-pressed="${gset.calc!=='shibu'}">通常（符を足す）</button><button type="button" data-gcm="shibu" aria-pressed="${gset.calc==='shibu'}">渋川式（表と段階）</button></div>
-  <p><b>設定</b></p>${tog('stage','点数を段階で申告','通常：符→翻→点数／渋川式：表→翻→段階→点数の順に答える')}${tog('quiz','立直の待ち当てクイズ','CPUが立直したら、待ちを予想する')}${tog('naki','鳴きの確認','鳴ける牌が出たら、鳴くかどうか聞く')}
-  <div class="gmrow"><button type="button" class="ghost" id="gst">📊 成績と苦手</button><button type="button" class="ghost" id="ghp">？ 使い方</button></div>
+  <p><b>設定</b></p>${tog('stage','点数を段階で申告','通常：符→翻→点数／渋川式：表→翻→段階→点数の順に答える')}${tog('quiz','立直の待ち当てクイズ','CPUが立直したら、待ちを予想する')}${tog('naki','鳴きの確認','鳴ける牌が出たら、鳴くかどうか聞く')}${tog('shmark','向聴数が戻る牌を色分け','切ると向聴数が戻る牌は、手牌の下の順位の数字を薄い灰色（点線の下線つき）で表示')}
+  <p><b>解説の量</b></p><div class="seg" style="display:grid;grid-template-columns:1fr 1fr" role="group"><button type="button" data-gdt="brief" aria-pressed="${gset.detail==='brief'}">要点だけ</button><button type="button" data-gdt="full" aria-pressed="${gset.detail!=='brief'}">詳しく</button></div>
+  <div class="gmrow"><button type="button" class="ghost" id="grv">📝 復習（${gReviewList().length}問）</button><button type="button" class="ghost" id="gst">📊 成績と苦手</button></div><div class="gmrow"><button type="button" class="ghost" id="ghp">？ 使い方</button></div>
   <button class="primary" type="button" id="cls">閉じる</button>`,()=>{
-    $('#cls').onclick=()=>{closeSheet();drawGame();};$('#gst').onclick=()=>{closeSheet();gStatsSheet();};$('#ghp').onclick=()=>{closeSheet();gHelp();};
+    $('#cls').onclick=()=>{closeSheet();drawGame();};$('#gst').onclick=()=>{closeSheet();gStatsSheet();};$('#grv').onclick=()=>{closeSheet();gReviewStart(0);};$('#ghp').onclick=()=>{closeSheet();gHelp();};
     panel.querySelectorAll('[data-gs]').forEach(c=>c.onchange=()=>{gset[c.dataset.gs]=c.checked;saveGset();});
+    panel.querySelectorAll('[data-gdt]').forEach(b=>b.onclick=()=>{gset.detail=b.dataset.gdt;saveGset();panel.querySelectorAll('[data-gdt]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
     panel.querySelectorAll('[data-gcm]').forEach(b=>b.onclick=()=>{gset.calc=b.dataset.gcm;saveGset();panel.querySelectorAll('[data-gcm]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
     panel.querySelectorAll('[data-gth]').forEach(b=>b.onclick=()=>{gset.theme=b.dataset.gth;saveGset();closeSheet();gStart();});
   });
