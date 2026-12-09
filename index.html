@@ -4230,7 +4230,7 @@ function gThreats(me){
     const suits=new Set(Q.melds.filter(m=>m.t<27).map(m=>suitOf(m.t)));
     const some=n>=2&&suits.size===1;
     const reasons=[];if(n>=3)reasons.push(`${n}副露`);else reasons.push(`${n}副露`);
-    if(yh)reasons.push('役牌を鳴いている');if(dora)reasons.push(`副露にドラ${dora}`);if(some)reasons.push(`${SUITN[[...suits][0]]}の染め手の気配`);
+    if(yh)reasons.push('役牌を鳴いている');if(dora)reasons.push(`副露にドラ${dora}`);if(some)reasons.push(`${SUITN[[...suits][0]]}子の染め手の気配`);
     let lvl=0;
     if(n>=3)lvl=2;else if(n>=2&&(yh||dora||some||left<45))lvl=2;else if(n>=2||(n>=1&&left<25&&(yh||dora)))lvl=1;
     if(lvl)out.push({q,lvl,why:reasons.join('・')+(left<30?'・終盤':'')});
@@ -4407,7 +4407,8 @@ function gPreAnalysis(){
 function gAltHTML(pre,t){
   if(!pre.alts||!pre.alts.length)return '';
   return pre.alts.map(r=>{const b=r.list[0],me=t!=null?r.list.find(x=>x.t===t):null,sh=x=>x.s===0?'聴牌':x.s+'向聴';
-    return `<p class="gsub">${r.name}ルート：最善は ${tLabel(b.t)}（${sh(b)}・${b.uke.length}種${b.cnt}枚）${me&&me.t!==b.t?`／${tLabel(t)}を切ると${sh(me)}・${me.cnt}枚`:me?'＝この牌が最善':''}</p>`;}).join('');
+    if(me&&me.t===b.t)return `<p class="gsub">${r.name}を狙う場合も、この${tLabel(t)}を切るのが最善です（${sh(b)}・受け入れ${b.uke.length}種${b.cnt}枚）。</p>`;
+    return `<p class="gsub">${r.name}を狙う場合は、${tLabel(b.t)}を切るのが最善です（${sh(b)}・受け入れ${b.uke.length}種${b.cnt}枚）。${me?`この${tLabel(t)}を切ると${sh(me)}・受け入れ${me.cnt}枚です。`:''}</p>`;}).join('');
 }
 // 押し引きの目安
 function gPushFold(list,thr){
@@ -4419,7 +4420,7 @@ function gPushFold(list,thr){
   const why=[];let act,text;
   if(P.riichi){act='push';text='立直しているので、ツモ切りで押すしかありません。';}
   else if(s===0&&(good||(val||0)>=3900)){act='push';text='聴牌で'+(good?'待ちが良い':'打点がある')+'ので押し。';}
-  else if(s===0){act=left>25?'push':'mawashi';text=act==='push'?'聴牌はまだ巡目が残っているので基本は押し。':'安くて愚形の聴牌。危険牌を引いたら回し打ち（安全な牌を切りながら聴牌を目指す）。';}
+  else if(s===0){act=left>25?'push':'mawashi';text=act==='push'?'聴牌していて、まだ巡目が残っているので基本は押し。':'安くて愚形の聴牌。危険牌を引いたら回し打ち（安全な牌を切りながら聴牌を目指す）。';}
   else if(s===1&&((val||0)>=7700||(good&&(val||0)>=3900&&left>35))){act='mawashi';text='1向聴で'+((val||0)>=7700?'高い手':'良形')+'。危険な牌は切らずに、安全な牌で手を進める（回し打ち）。';}
   else{act='fold';text=s>=2?`${s}向聴なので降り。`:'1向聴だが打点・形が足りないので降り。';const tf=gTheoryFold(list);if(tf)text+=`<br>${THEO} ${tf}`;}
   why.push(`相手：${SEATN[main.q]}（${main.why}${main.q===GM.dealer?'・親':''}）`);
@@ -4491,7 +4492,7 @@ function gUserDiscard(id,riichi,auto){
     if(t===recT||(pre.pf.act==='fold'&&ds<=minD+0.01)){grade='best';gtext='最善（押し引きの判断どおり）';}
     else if(ds<=minD+0.6&&(pre.pf.act==='fold'||me.s<=best.s)){grade='good';gtext='ほぼ同じくらい安全';}
     else if(me.dg.danger<2){grade='ok';gtext='危険度は低めだが、もっと安全な牌がある';}
-    else{grade='bad';gtext=`危ない牌（${me.dg.label}）`;}
+    else{grade='bad';gtext=`危ない牌（安全度${gRank(me.dg.danger)}・${me.dg.label}）`;}
   }else{
     if(me.s>best.s){grade='bad';gtext=`向聴数が戻る（${best.s}→${me.s}向聴）`;}
     else if(me.cnt>=best.cnt){if(me.t!==best.t&&me.s===best.s&&gRankOf(pre.list,me)>1){grade='good';gtext=`受け入れは最大と同じ。セオリーの切り順では先に${tLabel(best.t)}を切る`;}else{grade='best';gtext='最善（受け入れ最大）';}}
@@ -4532,7 +4533,7 @@ function gCallAdvice(q,p,id,opts){
     if(!yaku){why.push('鳴いた後に<b>役がない</b>（このままだとアガれない）');rec=false;}
     else why.push(`役：${yaku}`);
     if(s1>=s0){why.push('向聴数が進まない');rec=false;}
-    if(menzen&&yaku&&s1<s0){why.push('門前を捨てるので立直・門前ツモ・平和などが付かなくなる');}
+    if(menzen&&yaku&&s1<s0){why.push('鳴くと門前ではなくなるので、立直・門前ツモ・平和などが付かなくなる');}
     if(rec!==false)rec=s1<s0&&(yakuhai||s1<=1||!menzen);
     if(o.k==='minkan'){why.push('明槓は手が進まず、新ドラで他家の打点も上がる');rec=false;}
     return{o,s0,s1,yaku,rec,why};
@@ -4701,38 +4702,48 @@ const gBetter=(y,x)=>y.s<x.s||(y.s===x.s&&(y.cnt>x.cnt||(y.cnt===x.cnt&&(y.uke.l
 const gRankOf=(L,x)=>1+L.filter(y=>gBetter(y,x)).length;
 // 牌の「残す価値」（小さいほど先に切る）。受け入れ枚数が同じときの並び順に使う＝セオリーの切り順
 function gKeepInfo(p,c,t,ids){
-  let v,label;
+  let v,label,desc;
   if(t>=27){
-    if(c[t]>=2){v=6;label='字牌の対子・暗刻';}
+    if(c[t]>=2){v=6;label='字牌の対子・暗刻';desc='すでに2枚以上ある字牌（雀頭や刻子に使える）';}
     else{const jz=t===gWind(p),bz=t===GM.bakaze;
-      if(jz&&bz){v=2.4;label='ダブ風（重なれば2翻）';}
-      else if(jz){v=2.3;label='自風（自分だけの役牌）';}
-      else if(t>=31){v=2.2;label='三元牌（重なれば役牌）';}
-      else if(bz){v=2.1;label='場風（全員の役牌・早めに切る）';}
-      else{const q=[0,1,2,3].find(x=>gWind(x)===t),rel=(q-p+4)%4;v=rel===1?1.0:rel===2?1.1:1.2;label=`オタ風（${['','下家','対面','上家'][rel]}の風）`;}}
+      if(jz&&bz){v=2.4;label='ダブ風';desc='ダブ風（場風と自風を兼ねるので、重なれば2翻）';}
+      else if(jz){v=2.3;label='自風';desc='自風（重なれば自分だけの役牌）';}
+      else if(t>=31){v=2.2;label='三元牌';desc='三元牌（重なれば1翻の役牌）';}
+      else if(bz){v=2.1;label='場風';desc='場風（重なれば役牌。ただし他家にとっても役牌なので、鳴かれる前に早めに切りたい牌）';}
+      else{const q=[0,1,2,3].find(x=>gWind(x)===t),rel=(q-p+4)%4;v=rel===1?1.0:rel===2?1.1:1.2;label=`オタ風（${['','下家','対面','上家'][rel]}の風）`;
+        desc=`自分にとって役にならないオタ風（${['','下家','対面','上家'][rel]}の風${rel===3?'。上家に鳴かれると自分のツモ番が飛ぶので、オタ風の中では最後に切る牌':rel===1?'。オタ風の中では最初に切ってよい牌':''}）`;}}
   }else{
     const n=t%9+1,b=suitOf(t)*9,has=k=>k>=1&&k<=9&&c[b+k-1]>0;
-    if(c[t]>=2){v=6;label='対子・暗刻';}
-    else if([n-2,n-1,n+1,n+2].some(has)){v=5;label='ターツ・面子の一部';}
-    else if(n===1||n===9){if(has(5)&&!has(n===1?3:7)){v=2.6;label=`同じ色に5がある${n}（リャンカンの種）`;}else{v=2;label='孤立の1・9（受け入れ3種）';}}
-    else if(n===2||n===8){v=2.5;label='孤立の2・8（受け入れ4種）';}
-    else if(has(n+3)||has(n-3)){v=2.7;label=`孤立の${n}（スジの${has(n+3)?n+3:n-3}と受けが重なる）`;}
-    else{v=3;label='孤立の3〜7（受け入れ5種）';}
+    if(c[t]>=2){v=6;label='対子・暗刻';desc='すでに2枚以上ある牌（雀頭や面子に使える）';}
+    else if([n-2,n-1,n+1,n+2].some(has)){v=5;label='ターツ・面子の一部';desc='近くの牌とつながった、ターツや面子の一部';}
+    else if(n===1||n===9){if(has(5)&&!has(n===1?3:7)){v=2.6;label=`5がある${n}（リャンカンの種）`;desc=`同じ色に5がある${n}（${n===1?3:7}を引くとリャンカン${n===1?'135':'579'}になる）`;}else{v=2;label='孤立した1・9';desc='孤立した端の牌（くっつく牌が3種類しかない）';}}
+    else if(n===2||n===8){v=2.5;label='孤立した2・8';desc='孤立した2・8（くっつく牌は4種類）';}
+    else if(has(n+3)||has(n-3)){v=2.7;label=`孤立した${n}（受けが重なる）`;desc=`孤立した${n}（同じ色の${has(n+3)?n+3:n-3}と受け入れが重なるので、ふつうの孤立牌より少し価値が低い）`;}
+    else{v=3;label='孤立した3〜7';desc='孤立した3〜7（くっつく牌が5種類あり、孤立牌の中では最も価値が高い）';}
   }
-  if(gInds().map(id=>nextDora(kd(id))).includes(t)){v+=1;label+='＋ドラ';}
-  if(ids&&ids.some(id=>kd(id)===t&&isRedId(id))){v+=0.5;label+='＋赤';}
-  return{v,label};
+  let dora=false,aka=false;if(gInds().map(id=>nextDora(kd(id))).includes(t)){v+=1;label+='＋ドラ';dora=true;}
+  if(ids&&ids.some(id=>kd(id)===t&&isRedId(id))){v+=0.5;label+='＋赤';aka=true;}
+  return{v,label,desc,dora,aka};
 }
 function gKeepVal(p,c,t,ids){return gKeepInfo(p,c,t,ids).v;}
-// 2つの候補の順位の決め手（aがbより上）
+// 2つの候補の順位の決め手（aを切るほうがbを切るより良い理由）を、ふつうの文で
 function gWhyBetter(a,b){
-  const sh=x=>x.s===0?'聴牌':x.s+'向聴';
-  if(a.s!==b.s)return `向聴数（${sh(a)} ＜ ${sh(b)}）`;
-  if(a.cnt!==b.cnt)return `受け入れ枚数（${a.cnt}枚 ＞ ${b.cnt}枚）`;
-  if(a.uke.length!==b.uke.length)return `受け入れの種類（${a.uke.length}種 ＞ ${b.uke.length}種）`;
+  const sh=x=>x.s===0?'聴牌':x.s+'向聴',A=tLabel(a.t),B=tLabel(b.t);
+  if(a.s!==b.s)return `${A}を切ると${sh(a)}、${B}を切ると${sh(b)}になります。アガリに近いほうを選ぶので、${A}を切るほうが上です。`;
+  if(a.cnt!==b.cnt)return `${A}を切ると受け入れ（次に引いたら手が進む牌）が${a.cnt}枚、${B}を切ると${b.cnt}枚です。受け入れが多いほうが上です。`;
+  if(a.uke.length!==b.uke.length)return `受け入れ枚数はどちらも${a.cnt}枚ですが、種類は${A}を切ると${a.uke.length}種、${B}を切ると${b.uke.length}種です。種類が多いほうが上です。`;
   const P=GM.P[0],c=gCounts(P.hand),ka=gKeepInfo(0,c,a.t,P.hand),kb=gKeepInfo(0,c,b.t,P.hand);
-  if(Math.abs(ka.v-kb.v)<0.05)return '同じ評価（同順位）';
-  return `受け入れは同じ。セオリーの切り順：${tLabel(a.t)}＝${ka.label} は、${tLabel(b.t)}＝${kb.label} より先に切る`;
+  if(Math.abs(ka.v-kb.v)<0.05)return `受け入れも、牌としての価値も同じなので、同じ順位です。`;
+  const say=(X,k)=>`${X}は${k.desc}です${k.dora?'。しかもドラなので、使えば1翻になります':k.aka?'。しかも赤ドラなので、使えば1翻になります':''}。`;
+  return `受け入れはどちらも${a.cnt}枚で同じです。そこで、手に残す価値で比べます。${say(A,ka)}${say(B,kb)}なので、残す価値の低い${A}から先に切ります。`;
+}
+// 順位表用の短い決め手（1つ上の牌との差）
+function gWhyShort(a,b){
+  if(a.s!==b.s)return `1つ上より向聴数が多い`;
+  if(a.cnt!==b.cnt)return `1つ上より受け入れが${a.cnt-b.cnt}枚少ない`;
+  if(a.uke.length!==b.uke.length)return `受け入れの種類が1つ上より少ない`;
+  const P=GM.P[0],c=gCounts(P.hand);
+  return Math.abs(gKeepVal(0,c,a.t,P.hand)-gKeepVal(0,c,b.t,P.hand))<0.05?'1つ上と同じ評価':`受け入れは同じで、${tLabel(a.t)}より残す価値が高い`;
 }
 // 仮選択した牌の順位の理由と、順位表
 function gRankWhyHTML(t){
@@ -4740,13 +4751,13 @@ function gRankWhyHTML(t){
   const rk=x=>gRankOf(L,x),r=rk(me),P=GM.P[0],c=gCounts(P.hand);
   const above=L.filter(x=>rk(x)<r).pop(),below=L.find(x=>rk(x)>r),same=L.filter(x=>x!==me&&rk(x)===r);
   const li=[];
-  if(above)li.push(`<b>${rk(above)}位の${tLabel(above.t)}が上の理由</b>：${gWhyBetter(above,me)}`);
-  else li.push('<b>1位</b>：'+(L.length>1&&below?`2番手の${tLabel(below.t)}より上の理由は ${gWhyBetter(me,below)}`:'ほかに候補なし'));
-  if(above&&below)li.push(`<b>${rk(below)}位の${tLabel(below.t)}より上の理由</b>：${gWhyBetter(me,below)}`);
-  if(same.length)li.push(`${same.map(x=>tLabel(x.t)).join('・')}とは同じ評価（同順位）`);
+  if(above)li.push(`<b>なぜ${r}位？</b> ${rk(above)}位の${tLabel(above.t)}と比べると──${gWhyBetter(above,me)}`);
+  else li.push(`<b>なぜ1位？</b> `+(below?`${rk(below)}位の${tLabel(below.t)}と比べると──${gWhyBetter(me,below)}`:'ほかに切れる牌がありません。'));
+  if(above&&below)li.push(`<b>${rk(below)}位の${tLabel(below.t)}より上なのは？</b> ${gWhyBetter(me,below)}`);
+  if(same.length)li.push(`${same.map(x=>tLabel(x.t)).join('・')}は、この牌とまったく同じ評価です（同じ順位）。`);
   const sh=x=>x.s===0?'聴牌':x.s+'向聴';
-  const rows=L.map((x,i)=>`<tr class="${x.t===t?'me':''}"><td>${rk(x)}</td><td style="--tw:17px">${tileHTML(x.t)}</td><td class="gnw">${sh(x)}<br>${x.cnt}枚</td><td class="gwhy">${gKeepInfo(0,c,x.t,P.hand).label}${i>0?`<small>↑ ${gWhyBetter(L[i-1],x)}</small>`:''}</td></tr>`).join('');
-  return `<div class="grw"><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul><details><summary>順位表と決め手をすべて見る</summary><table class="gtab"><tr><th>位</th><th>牌</th><th>切ると</th><th>牌の種類／1つ上との差</th></tr>${rows}</table></details></div>`;
+  const rows=L.map((x,i)=>`<tr class="${x.t===t?'me':''}"><td>${rk(x)}</td><td style="--tw:17px">${tileHTML(x.t)}</td><td class="gnw">${sh(x)}<br>${x.cnt}枚</td><td class="gwhy">${gKeepInfo(0,c,x.t,P.hand).label}${i>0?`<small>${gWhyShort(L[i-1],x)}</small>`:''}</td></tr>`).join('');
+  return `<div class="grw"><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul><details><summary>順位表と決め手をすべて見る</summary><table class="gtab"><tr><th>位</th><th>牌</th><th>切ると</th><th>どんな牌か／1つ上との差</th></tr>${rows}</table></details></div>`;
 }
 // 牌効率のセオリー（仮選択した牌について）。順位（受け入れ枚数）と矛盾する説明は出さない
 function gTheoryEff(t){
@@ -4757,7 +4768,7 @@ function gTheoryEff(t){
   if(t>=27){
     if(c[t]===1){const bz=t===GM.bakaze,jz=t===gWind(0),dr=t>=31;
       const alt=range(27,34).filter(x=>x!==t&&c[x]===1&&atLeast(x)&&gKeepVal(0,c,x)<gKeepVal(0,c,t));
-      if(alt.length)out.push(`字牌の切り順は「オタ風（下家→対面→上家の風）→ 場風 → 三元牌 → 自風」。先に${alt.map(tLabel).join('・')}を切るのがセオリー（受け入れは同じ）`);
+      if(alt.length)out.push(`字牌は「オタ風（下家→対面→上家の風）→ 場風 → 三元牌 → 自風」の順に切るのがセオリーです。受け入れは同じなので、先に${alt.map(tLabel).join('・')}を切りましょう。`);
       else if(bz&&!jz)out.push('場風は鳴かれると相手に役が付くので、重ねられる前に早めに切るのがセオリー');
       else if(jz)out.push('自風は他家に鳴かれにくく、安全牌を兼ねる役牌。字牌の中では最後まで残す価値が高い');
       else if(!dr&&!bz){const who=[1,2,3].find(q=>gWind(q)===t);out.push(`オタ風の${tLabel(t)}（${SEATN[who]}の風）。オタ風は「下家 → 対面 → 上家」の風の順に切る（上家にポンされると自分のツモ番が飛ばされるため）`);}}
@@ -4767,10 +4778,10 @@ function gTheoryEff(t){
   const iso=c[t]===1&&![n-2,n-1,n+1,n+2].some(has);
   if(iso){
     const myV=gKeepVal(0,c,t),alt=range(0,34).filter(x=>x!==t&&c[x]===1&&atLeast(x)&&gKeepVal(0,c,x)<myV);
-    if(alt.length)out.push(`孤立牌の価値は「オタ風 ＜ 1・9 ＜ 役牌 ＜ 2・8 ＜ 3〜7」（受け入れの種類が少ないほど先に切る）。受け入れが同じなら、先に${alt.slice(0,3).map(tLabel).join('・')}を切るのがセオリー`);
-    else if((n===1||n===9)&&has(5)&&!has(n===1?3:7))out.push(`同じ色に5があるので、${n===1?3:7}を引くとリャンカン（${n===1?'135':'579'}）になる。ふつうの孤立${n}より価値が高い`);
-    else if(n===1||n===9||n===2||n===8)out.push('孤立牌の価値は「3〜7（5種）＞ 2・8（4種）＞ 1・9（3種）」。端に近い孤立牌から切るのがセオリー');
-    if(n>=3&&n<=7&&(has(n+3)||has(n-3)))out.push(`同じ色にスジの${has(n+3)?n+3:n-3}があり、受け入れが重なるので、ふつうの孤立${n}より価値が下がる`);
+    if(alt.length)out.push(`受け入れが同じなら、残す価値の低い牌から切ります（低い順：オタ風 → 孤立した1・9 → 役牌 → 孤立した2・8 → 孤立した3〜7）。この手では、先に${alt.slice(0,3).map(tLabel).join('・')}を切るのがセオリーです。`);
+    else if((n===1||n===9)&&has(5)&&!has(n===1?3:7))out.push(`同じ色に5があるので、${n===1?3:7}を引くとリャンカン（${n===1?'135':'579'}）になる。ふつうの孤立${n}より価値が高い牌です。`);
+    else if(n===1||n===9||n===2||n===8)out.push('孤立した数牌は、端に近いほど価値が低くなります（くっつく牌の種類：1・9は3種、2・8は4種、3〜7は5種）。端に近い孤立牌から切るのがセオリーです。');
+    if(n>=3&&n<=7&&(has(n+3)||has(n-3)))out.push(`同じ色にスジの${has(n+3)?n+3:n-3}があり、受け入れが重なるので、ふつうの孤立${n}より価値が下がります。`);
   }
   if(notBest){
     for(let s0=Math.max(1,n-3);s0<=Math.min(6,n);s0++){if([0,1,2,3].every(k=>c[b+s0+k-1]===1)){out.push(`${s0}${s0+1}${s0+2}${s0+3}は4連形（受け入れが広い優秀な形）。崩すと受け入れが減ります`);break;}}
@@ -4805,8 +4816,8 @@ function gValuePlans(){
   const plans=[],L=ts=>[...new Set(ts)].map(tLabel).join('・'),K=range(0,34).filter(t=>c[t]>0);
   // タンヤオ
   if(rules.kuitan||menzen){const meldY=mk.some(isYao);if(!meldY){const y=K.filter(t=>isYao(t)),n=y.reduce((a,t)=>a+c[t],0);
-    if(n===0)plans.push({name:'断么九',han:1,need:0,text:'么九牌（1・9・字牌）がない形。このままタンヤオが付きます'+(menzen?'':'（喰いタン）'),keep:[],cut:[]});
-    else if(n<=3)plans.push({name:'断么九',han:1,need:n,text:`${L(y)}を外せばタンヤオ（1翻${rules.kuitan?'・鳴いてもOK':''}）`,keep:[],cut:y});}}
+    if(n===0)plans.push({name:'タンヤオ',han:1,need:0,text:'么九牌（1・9・字牌）がない形。このままタンヤオが付きます'+(menzen?'':'（喰いタン）'),keep:[],cut:[]});
+    else if(n<=3)plans.push({name:'タンヤオ',han:1,need:n,text:`${L(y)}を外せばタンヤオ（1翻${rules.kuitan?'・鳴いてもOK':''}）`,keep:[],cut:y});}}
   // 染め手
   const sc=[0,1,2].map(su=>range(su*9,su*9+9).reduce((a,t)=>a+all[t],0)),hn=range(27,34).reduce((a,t)=>a+all[t],0);
   const dom=sc.indexOf(Math.max(...sc)),others=sc.reduce((a,v,i)=>i===dom?a:a+v,0),SN=['萬子','筒子','索子'];
@@ -4817,16 +4828,16 @@ function gValuePlans(){
   K.filter(t=>yk(t)&&c[t]===2).forEach(t=>plans.push({name:'役牌',han:1,need:1,text:`${tLabel(t)}の対子：もう1枚でポン／暗刻にすれば役牌1翻`,keep:[t],cut:[]}));
   // 三色同順
   for(let n=0;n<7;n++){let miss=0,have=0;const ks=[];for(let su=0;su<3;su++)for(let k=0;k<3;k++){const t=su*9+n+k;ks.push(t);if(all[t])have++;else miss++;}
-    if(miss<=2&&have>=7)plans.push({name:'三色同順',han:menzen?2:1,need:miss,text:`${n+1}${n+2}${n+3}の三色まであと${miss}枚（${ks.filter(t=>!all[t]).map(tLabel).join('・')||'完成'}）。門前2翻・鳴き1翻`,keep:ks,cut:[]});}
+    if(miss<=2&&have>=7)plans.push({name:'三色同順',han:menzen?2:1,need:miss,text:miss?`三色同順（${n+1}${n+2}${n+3}）まで、あと${miss}枚（${ks.filter(t=>!all[t]).map(tLabel).join('・')}が必要）。門前なら2翻、鳴いても1翻`:`三色同順（${n+1}${n+2}${n+3}）の形ができています。門前なら2翻、鳴いても1翻`,keep:ks,cut:[]});}
   // 一気通貫
   for(let su=0;su<3;su++){const ks=range(su*9,su*9+9),miss=ks.filter(t=>!all[t]).length;
-    if(miss<=2)plans.push({name:'一気通貫',han:menzen?2:1,need:miss,text:`${SN[su]}の一気通貫まであと${miss}枚（${ks.filter(t=>!all[t]).map(tLabel).join('・')||'完成'}）。門前2翻・鳴き1翻`,keep:ks,cut:[]});}
+    if(miss<=2)plans.push({name:'一気通貫',han:menzen?2:1,need:miss,text:miss?`${SN[su]}の一気通貫まで、あと${miss}枚（${ks.filter(t=>!all[t]).map(tLabel).join('・')}が必要）。門前なら2翻、鳴いても1翻`:`${SN[su]}の一気通貫の形ができています。門前なら2翻、鳴いても1翻`,keep:ks,cut:[]});}
   // 対々和
   const pr=K.filter(t=>c[t]>=2).length+P.melds.filter(m=>m.k!=='chi').length;
   if(pr>=4&&P.melds.every(m=>m.k!=='chi'))plans.push({name:'対々和',han:2,need:5-pr,text:`対子・刻子が${pr}組。ポンを重ねて対々和（2翻）も狙える`,keep:K.filter(t=>c[t]>=2),cut:[]});
   // ドラ
   const dk=gInds().map(id=>nextDora(kd(id)));const dr=K.filter(t=>dk.includes(t));const ak=P.hand.filter(isRedId).map(kd);
-  if(dr.length||ak.length)plans.push({name:'ドラ',han:0,need:0,text:`ドラ${dr.length?'（'+L(dr)+'）':''}${ak.length?' 赤（'+L(ak)+'）':''}を持っています。切らずに使えば1枚＝1翻`,keep:dr.concat(ak),cut:[],dora:true});
+  if(dr.length||ak.length)plans.push({name:'ドラ',han:0,need:0,text:`${[dr.length?'ドラ（'+L(dr)+'）':'',ak.length?'赤ドラ（'+L(ak)+'）':''].filter(Boolean).join('と')}を持っています。切らずにアガリに使えば、1枚につき1翻です`,keep:dr.concat(ak),cut:[],dora:true});
   if(menzen&&!P.riichi)plans.push({name:'立直',han:1,need:0,text:'門前なので、聴牌したら立直で＋1翻（ツモなら門前ツモも＋1翻）',keep:[],cut:[],base:true});
   return plans.sort((a,b)=>(a.base?1:0)-(b.base?1:0)||a.need-b.need||b.han-a.han);
 }
@@ -4845,7 +4856,7 @@ function gSelHTML(id){
   h+=`<p><b>牌効率</b><small>（${pre.route.name}）</small>：切ると<b>${sh(me)}</b>・受け入れ<b>${me.uke.length}種${me.cnt}枚</b></p><p class="gsub">総合順位：<b>${rank}位</b>／${pre.list.length}種類（向聴数→受け入れ枚数→種類→セオリーの切り順で比べています）</p>`+gRankWhyHTML(t);
   h+=gUkeHTML(me.uke,gVisible(0),17)+'<p class="gsub">牌の下の数字は残り枚数（自分から見えていない枚数）</p>';
   if(me.s>best.s)h+=`<p class="gng">向聴数が戻ります（${sh(best)}→${sh(me)}）</p>`;
-  else if(best.t!==t&&best.cnt>me.cnt)h+=`<p>最善は <b>${tLabel(best.t)}</b>（${sh(best)}・${best.uke.length}種${best.cnt}枚）。差は${best.cnt-me.cnt}枚${me.cnt>=best.cnt*0.85||best.cnt-me.cnt<=2?'で、ほぼ同じ':''}。</p>`;
+  else if(best.t!==t&&best.cnt>me.cnt)h+=`<p>受け入れが最も多いのは <b>${tLabel(best.t)}</b>を切ったとき（${sh(best)}・${best.uke.length}種${best.cnt}枚）。この牌との差は${best.cnt-me.cnt}枚${me.cnt>=best.cnt*0.85||best.cnt-me.cnt<=2?'で、ほぼ同じです':'です'}。</p>`;
   else h+=`<p>受け入れは<b>最大</b>です。</p>`;
   h+=gAltHTML(pre,t);
   h+=gTheoryHTML(gTheoryEff(t),'牌効率のセオリー');
@@ -4855,7 +4866,7 @@ function gSelHTML(id){
   if(pre.thr.length){const d=me.dg;
     h+=`<p><b>危険度</b>：${gDangerBadge(d)}</p><ul>${(d.reasons||[]).map(r=>`<li>${r}</li>`).join('')}</ul>`+gTheoryHTML(d.q!=null?gTheoryDanger(d.q,t,d):[],'守備のセオリー');
     const safe=pre.list.slice().sort((a,b)=>a.dg.danger-b.dg.danger)[0];
-    if(safe.t!==t&&safe.dg.danger<d.danger)h+=`<p class="gsub">いちばん安全なのは ${tLabel(safe.t)}（${gRank(safe.dg.danger)}・${safe.dg.label}）</p>`;
+    if(safe.t!==t&&safe.dg.danger<d.danger)h+=`<p class="gsub">いちばん安全なのは ${tLabel(safe.t)} です（安全度${gRank(safe.dg.danger)}・${safe.dg.label}）。</p>`;
     if(pre.pf)h+=`<p class="gsub">押し引きの目安：${({push:'押し',mawashi:'回し打ち',fold:'降り'})[pre.pf.act]}（おすすめ ${tLabel(pre.pf.rec.t)}）</p>`;
   }else h+=`<p class="gsub">危険度：立直や聴牌気配の相手はいないので、牌効率を優先してOK。</p>`;
   return h;
@@ -4868,7 +4879,7 @@ function gEvalPanel(){
   }
   if(pr&&pr.kind==='ron')return `<p><b>ロンできます！</b> ${tLabel(kd(pr.id))}で${pr.r.yaku.map(y=>y.name).join('・')}。</p>`;
   if(ev){
-    h+=`<div class="gevh">${gGradeHTML(ev)} <span style="--tw:20px;display:inline-block;vertical-align:middle">${tileHTML(ev.t)}</span> を切った：${ev.gtext}</div>`;
+    h+=`<div class="gevh">${gGradeHTML(ev)} <span style="--tw:20px;display:inline-block;vertical-align:middle">${tileHTML(ev.t)}</span> を切りました：${ev.gtext}</div>`;
     if(ev.grade!=='best'&&ev.best.t!==ev.t)h+=`<p class="gsub">最善は ${tLabel(ev.best.t)}（${ev.best.s===0?'聴牌':ev.best.s+'向聴'}・受け入れ${ev.best.uke.length}種${ev.best.cnt}枚）${ev.pf&&ev.pf.act!=='push'?`／押し引きのおすすめは ${tLabel(ev.pf.rec.t)}`:''}</p>`;
     h+=(ev.altH||'')+gPFHTML(ev.pf);
     h+=gListHTML(ev.list,ev.t,ev.thr&&ev.thr.length,ev.V);
@@ -4896,7 +4907,7 @@ function gScorePanel(){
   const P=GM.P[0],pr=GM.prompt,myTurn=pr&&pr.kind==='turn',memo=gFuMemo();let h=orh+`<div class="gref"><button type="button" class="glink" data-ga="ptbl">📋 点数表</button>${gset.calc==='shibu'?'<button type="button" class="glink" data-ga="sbref">📋 渋川式の早見表</button>':''}</div>`;
   const c=gCounts(P.hand),k=P.melds.length;
   let s=myTurn?(GM.pre?GM.pre.list[0].s:gShanten(c,k)):gShanten(c,k);
-  h+=`<p><b>${s===0?'聴牌':s<0?'和了形':s+'向聴'}</b>${myTurn?'（1枚切った後の最善）':''}</p>`;
+  h+=`<p><b>${s===0?'聴牌':s<0?'和了形':s+'向聴'}</b>${myTurn?'（このあと最善の牌を切った場合）':''}</p>`;
   h=`<div class="seg c2 gcalc" role="group" aria-label="計算の方式"><button type="button" data-gcalc="normal" aria-pressed="${gset.calc!=='shibu'}">通常（符を足す）</button><button type="button" data-gcalc="shibu" aria-pressed="${gset.calc==='shibu'}">渋川式（表と段階）</button></div>`+h;
   if(gset.calc==='shibu'){const mz=memo.menzen;
     h+=`<div class="gfu"><b>渋川式メモ</b><ul><li>表：${mz?'ロンなら<b>門前ロン（40符の表）</b>、ツモなら<b>ツモ（30符の表）</b>。平和なら平和の表、七対子なら25符の表':'鳴いているので、ロンでもツモでも<b>30符の表</b>'}</li>
@@ -4910,7 +4921,7 @@ function gScorePanel(){
   if(tb&&tb.rows.length){
     const showR=tb.rows.some(r=>r.rRon);
     const sbm=gset.calc==='shibu';const cell=(r,ts)=>r?`<b>${r.pay.text}</b><small>${r.han}翻${sbm?'':r.han<5?r.fu+'符':''}</small>${sbm?gShibuCell(r,ts,P.melds.every(m=>m.k==='ankan')):''}${gOrasuMark(r,ts)}`:'<span class="gng">役なし</span>';
-    h+=`<div class="gprep"><b>${disc!=null?`${tLabel(disc)}を切ると聴牌。`:''}アガったら何点？</b>${tb.furi?'<em class="gng">フリテン（ロン不可）</em>':''}<table class="gtab"><tr><th>待ち</th><th>${P.riichi?'ロン':'ダマ ロン'}</th><th>${P.riichi?'ツモ':'ダマ ツモ'}</th>${showR?'<th>立直 ロン</th><th>立直 ツモ</th>':''}</tr>${tb.rows.map(r=>`<tr><td style="--tw:20px">${tileHTML(r.w)}<small>残${r.rem}</small></td><td>${cell(r.ron,false)}</td><td>${cell(r.tsumo,true)}</td>${showR?`<td>${cell(r.rRon,false)}</td><td>${cell(r.rTsumo,true)}</td>`:''}</tr>`).join('')}</table><p class="gsub">裏ドラ・一発・赤5でのアガリは含みません。1枚乗るごとに＋1翻。</p></div>`;
+    h+=`<div class="gprep"><b>${disc!=null?`${tLabel(disc)}を切ると聴牌。`:''}アガったら何点？</b>${tb.furi?' <em class="gng">フリテン（ロン不可）</em>':''}<table class="gtab"><tr><th>待ち</th><th>${P.riichi?'ロン':'ダマ ロン'}</th><th>${P.riichi?'ツモ':'ダマ ツモ'}</th>${showR?'<th>立直 ロン</th><th>立直 ツモ</th>':''}</tr>${tb.rows.map(r=>`<tr><td style="--tw:20px">${tileHTML(r.w)}<small>残${r.rem}</small></td><td>${cell(r.ron,false)}</td><td>${cell(r.tsumo,true)}</td>${showR?`<td>${cell(r.rRon,false)}</td><td>${cell(r.rTsumo,true)}</td>`:''}</tr>`).join('')}</table><p class="gsub">裏ドラ・一発・赤5でのアガリは含みません。1枚乗るごとに＋1翻。</p></div>`;
   }else if(s===1){
     const e=gOneShantenEst(myTurn&&GM.pre?GM.pre.list[0].t:null);
     if(e&&!e.none)h+=`<p class="gsub">聴牌してロンすると <b>${e.min===e.max?e.min:e.min+'〜'+e.max}点</b>くらい${e.riichi?'（立直した場合）':''}。</p>`;
@@ -4947,7 +4958,7 @@ function gWinTileHTML(o){
   const ids=GM.P[q].hand.slice();if(o.tsumo){const i=ids.indexOf(o.id);if(i>=0)ids.splice(i,1);}
   const ws=waitsOf(gCounts(ids).slice());
   const th=[];const cat=inf.cat,ry=r.wait==='ryanmen';
-  if(['suji','nakasuji','kabe','onechance'].includes(cat))th.push(ry?'スジ・壁は両面待ちの一部を消すだけ。消えていない側の両面で当たりました。':`スジ・壁で消えるのは<b>両面待ちだけ</b>。${W}待ちには関係なく当たります（スジでも100％安全ではない理由）。`);
+  if(['suji','nakasuji','kabe','onechance'].includes(cat))th.push(ry?'スジ・壁は両面待ちの一部を消すだけ。消えていない側の両面で当たりました。':`スジ・壁で消えるのは<b>両面待ちだけ</b>。${W}待ちには関係なく当たります。これが「スジでも100％安全ではない」理由です。`);
   else if(cat==='katasuji')th.push(`片スジは、通っていない側の両面がまだ残っている牌。${ry?'その両面で当たりました。':W+'待ちで当たりました。'}`);
   else if(cat==='musuji')th.push(ry?'無スジは両面待ちに当たる可能性がいちばん高い牌。立直に対して最も危険な部類です。':`無スジは両面待ちに当たりやすい牌。今回は${W}待ちでした。`);
   else if(cat&&cat.startsWith('jihai'))th.push(`字牌は単騎かシャンポンにしか当たりません。見えている枚数が少ないほど危険で、${W}待ちで当たりました。`);
@@ -5006,13 +5017,13 @@ function gStepRes(o){const s=o.stepRes,r=o.r;if(!s)return '';const f=(a,b,u)=>a=
 function gDeclOpts(o){const r=o.r;const ds=scoreDistractors(o.ctx,r,rules).filter(x=>x!==r.pay.text);return shuffle(ds).slice(0,5).concat([r.pay.text]).sort((a,b)=>payVal(a)-payVal(b));}
 function gDealInHTML(){const ev=GM.dealt.eval;if(!ev||ev.t!==kd(GM.dealt.id))return '<p class="gsub">放銃しました。</p>';
   const dg=ev.list.find(x=>x.t===ev.t);const safest=ev.list.slice().filter(x=>x.dg).sort((a,b)=>a.dg.danger-b.dg.danger)[0];
-  return `<div class="gpf fold"><b>放銃した ${tLabel(ev.t)} の振り返り</b><p>${dg&&dg.dg?`安全度 ${gRank(dg.dg.danger)}（${dg.dg.label}）：${(dg.dg.reasons||[]).join('／')}`:'切った時点では、立直や聴牌気配の相手はいませんでした。'}</p>${safest&&safest.t!==ev.t?`<p>より安全だったのは ${tLabel(safest.t)}（${gRank(safest.dg.danger)}・${safest.dg.label}）</p>`:''}</div>`;}
+  return `<div class="gpf fold"><b>放銃した ${tLabel(ev.t)} の振り返り</b><p>${dg&&dg.dg?`安全度 ${gRank(dg.dg.danger)}（${dg.dg.label}）：${(dg.dg.reasons||[]).join('／')}`:'切った時点では、立直や聴牌気配の相手はいませんでした。'}</p>${safest&&safest.t!==ev.t?`<p>より安全だったのは ${tLabel(safest.t)}（安全度${gRank(safest.dg.danger)}・${safest.dg.label}）</p>`:''}</div>`;}
 function gSummaryHTML(){
   const evs=GM.evals;if(!evs.length)return `${gStatLine()}<div class="gmrow"><button type="button" class="ghost" data-ga="stats">📊 成績と苦手</button><button type="button" class="primary" data-ga="new">次の局へ</button></div>`;
   const cnt=k=>evs.filter(e=>e.grade===k).length;
   const miss=evs.filter(e=>e.grade==='ok'||e.grade==='bad');
   return `<div class="gsum"><b>この局の打牌：${evs.length}打</b>　◎${cnt('best')} ○${cnt('good')} △${cnt('ok')} ×${cnt('bad')}
-    ${miss.length?`<ul>${miss.map(e=>`<li>${e.turn}巡目 ${tLabel(e.t)} → ${GRADE[e.grade][0]} ${e.gtext}${e.best.t!==e.t?`（最善 ${tLabel(e.pf&&e.pf.act!=='push'?e.pf.rec.t:e.best.t)}）`:''}</li>`).join('')}</ul>`:'<p>すべて最善かほぼ同じでした。</p>'}</div>
+    ${miss.length?`<ul>${miss.map(e=>`<li>${e.turn}巡目 ${tLabel(e.t)} → ${GRADE[e.grade][0]} ${e.gtext}${e.best.t!==e.t?`。おすすめは ${tLabel(e.pf&&e.pf.act!=='push'?e.pf.rec.t:e.best.t)}`:''}</li>`).join('')}</ul>`:'<p>すべて最善かほぼ同じでした。</p>'}</div>
     ${gStatLine()}<div class="gmrow"><button type="button" class="ghost" data-ga="stats">📊 成績と苦手</button><button type="button" class="primary" data-ga="new">次の局へ</button></div>`;
 }
 function gStatLine(){const s=gstat;return `<p class="gsub">通算 ${s.hands}局・アガリ${s.wins}回・放銃${s.deal}回${s.declN?`・点数申告 ${s.declOk}/${s.declN}正解`:''}${s.chkN?`・検算 ${s.chkOk}/${s.chkN}正解`:''}</p>`;}
