@@ -4105,7 +4105,11 @@ function gAnalyze(p,hand,mode){
     c[t]--;const s=gShanten(c,k,mode);const uke=[];let cnt=0;
     for(let u=0;u<34;u++){const rest=4-V[u];if(rest<=0||c[u]>=4)continue;c[u]++;if(gShanten(c,k,mode)<s){uke.push(u);cnt+=rest;}c[u]--;}
     c[t]++;out.push({t,s,uke,cnt,kv:gKeepVal(p,c,t,ids)});}
-  out.sort((a,b)=>a.s-b.s||b.cnt-a.cnt||b.uke.length-a.uke.length||a.kv-b.kv);return out;
+  // ドラ・赤ドラを切ると打点が下がる：1翻を「受け入れD枚分」として差し引いた実質の枚数（ec）で比べる
+  const minS=Math.min(...out.map(x=>x.s)),mx=Math.max(0,...out.filter(x=>x.s===minS).map(x=>x.cnt)),D=Math.max(4,Math.round(mx*0.15));
+  const dk=gInds().map(id=>nextDora(kd(id)));
+  out.forEach(x=>{const same=ids.filter(id=>kd(id)===x.t);x.dh=dk.filter(d=>d===x.t).length+(same.length&&same.every(isRedId)?1:0);x.D=D;x.ec=x.cnt-x.dh*D;});
+  out.sort((a,b)=>a.s-b.s||b.ec-a.ec||b.cnt-a.cnt||b.uke.length-a.uke.length||a.kv-b.kv);return out;
 }
 function gDoraN(ids,melds){let n=0;const inds=gInds().map(kd).map(nextDora);
   const all=ids.concat(melds?melds.flatMap(m=>m.ids):[]);
@@ -4495,6 +4499,7 @@ function gUserDiscard(id,riichi,auto){
     else{grade='bad';gtext=`危ない牌（安全度${gRank(me.dg.danger)}・${me.dg.label}）`;}
   }else{
     if(me.s>best.s){grade='bad';gtext=`向聴数が戻る（${best.s}→${me.s}向聴）`;}
+    else if((me.dh||0)>0&&me.s===best.s&&gRankOf(pre.list,me)>1&&me.cnt>=best.cnt-2){grade='good';gtext=`受け入れは十分ですが、ドラを切ったので打点が${me.dh}翻下がります（${tLabel(best.t)}を切れば残せた）`;}
     else if(me.cnt>=best.cnt){if(me.t!==best.t&&me.s===best.s&&gRankOf(pre.list,me)>1){grade='good';gtext=`受け入れは最大と同じ。セオリーの切り順では先に${tLabel(best.t)}を切る`;}else{grade='best';gtext='最善（受け入れ最大）';}}
     else if(me.cnt>=best.cnt*0.85||best.cnt-me.cnt<=2){grade='good';gtext=`ほぼ同じ（受け入れ－${best.cnt-me.cnt}枚）`;}
     else{grade='ok';gtext=`受け入れ－${best.cnt-me.cnt}枚`;}
@@ -4698,7 +4703,7 @@ function gTheoryFold(list){
 }
 // 牌効率のセオリー（仮選択した牌について）
 // 総合順位：①向聴数 ②受け入れ枚数 ③受け入れ種類 ④セオリーの切り順（残す価値）。すべて同じときだけ同順位
-const gBetter=(y,x)=>y.s<x.s||(y.s===x.s&&(y.cnt>x.cnt||(y.cnt===x.cnt&&(y.uke.length>x.uke.length||(y.uke.length===x.uke.length&&(y.kv||0)<(x.kv||0)-0.05)))));
+const gBetter=(y,x)=>y.s<x.s||(y.s===x.s&&((y.ec??y.cnt)>(x.ec??x.cnt)||((y.ec??y.cnt)===(x.ec??x.cnt)&&(y.cnt>x.cnt||(y.cnt===x.cnt&&(y.uke.length>x.uke.length||(y.uke.length===x.uke.length&&(y.kv||0)<(x.kv||0)-0.05)))))));
 const gRankOf=(L,x)=>1+L.filter(y=>gBetter(y,x)).length;
 // 牌の「残す価値」（小さいほど先に切る）。受け入れ枚数が同じときの並び順に使う＝セオリーの切り順
 function gKeepInfo(p,c,t,ids){
@@ -4730,6 +4735,9 @@ function gKeepVal(p,c,t,ids){return gKeepInfo(p,c,t,ids).v;}
 function gWhyBetter(a,b){
   const sh=x=>x.s===0?'聴牌':x.s+'向聴',A=tLabel(a.t),B=tLabel(b.t);
   if(a.s!==b.s)return `${A}を切ると${sh(a)}、${B}を切ると${sh(b)}になります。アガリに近いほうを選ぶので、${A}を切るほうが上です。`;
+  if((a.dh||0)!==(b.dh||0)&&(a.ec??a.cnt)!==(b.ec??b.cnt)){const D=a.D||b.D,dn=x=>x.dh?`${tLabel(x.t)}はドラ${x.dh>1?'（'+x.dh+'翻分）':''}なので、切ると打点が${x.dh}翻下がります`:'';
+    const pen=b.dh>a.dh?b:a;
+    return `${A}を切ると受け入れ${a.cnt}枚、${B}を切ると${b.cnt}枚です。${dn(pen)}。ドラ1枚は受け入れ${D}枚分の価値として比べるので、実質は${A}が${a.ec}枚、${B}が${b.ec}枚。だから${A}を切るほうが上です。`;}
   if(a.cnt!==b.cnt)return `${A}を切ると受け入れ（次に引いたら手が進む牌）が${a.cnt}枚、${B}を切ると${b.cnt}枚です。受け入れが多いほうが上です。`;
   if(a.uke.length!==b.uke.length)return `受け入れ枚数はどちらも${a.cnt}枚ですが、種類は${A}を切ると${a.uke.length}種、${B}を切ると${b.uke.length}種です。種類が多いほうが上です。`;
   const P=GM.P[0],c=gCounts(P.hand),ka=gKeepInfo(0,c,a.t,P.hand),kb=gKeepInfo(0,c,b.t,P.hand);
@@ -4740,6 +4748,7 @@ function gWhyBetter(a,b){
 // 順位表用の短い決め手（1つ上の牌との差）
 function gWhyShort(a,b){
   if(a.s!==b.s)return `1つ上より向聴数が多い`;
+  if((b.dh||0)>(a.dh||0)&&(a.ec??a.cnt)!==(b.ec??b.cnt))return `ドラなので切ると${b.dh}翻下がる（受け入れ${b.D*b.dh}枚分として計算）`;
   if(a.cnt!==b.cnt)return `1つ上より受け入れが${a.cnt-b.cnt}枚少ない`;
   if(a.uke.length!==b.uke.length)return `受け入れの種類が1つ上より少ない`;
   const P=GM.P[0],c=gCounts(P.hand);
@@ -4764,7 +4773,7 @@ function gTheoryEff(t){
   const P=GM.P[0],c=gCounts(P.hand),out=[],pre=GM.pre;if(!pre)return out;
   const L=pre.list,me=L.find(x=>x.t===t);if(!me)return out;
   const best=L[0],notBest=me.s>best.s||me.cnt<best.cnt;
-  const atLeast=x=>{const o=L.find(y=>y.t===x);return o&&(o.s<me.s||(o.s===me.s&&o.cnt>=me.cnt));};
+  const atLeast=x=>{const o=L.find(y=>y.t===x);return o&&o.s===me.s&&o.cnt>=me.cnt&&gRankOf(L,o)<=gRankOf(L,me);};
   if(t>=27){
     if(c[t]===1){const bz=t===GM.bakaze,jz=t===gWind(0),dr=t>=31;
       const alt=range(27,34).filter(x=>x!==t&&c[x]===1&&atLeast(x)&&gKeepVal(0,c,x)<gKeepVal(0,c,t));
@@ -4853,7 +4862,7 @@ function gSelHTML(id){
   const best=pre.list[0],sh=x=>x.s===0?'聴牌':x.s+'向聴';
   const rank=gRankOf(pre.list,me);
   let h='';
-  h+=`<p><b>牌効率</b><small>（${pre.route.name}）</small>：切ると<b>${sh(me)}</b>・受け入れ<b>${me.uke.length}種${me.cnt}枚</b></p><p class="gsub">総合順位：<b>${rank}位</b>／${pre.list.length}種類（向聴数→受け入れ枚数→種類→セオリーの切り順で比べています）</p>`+gRankWhyHTML(t);
+  h+=`<p><b>牌効率</b><small>（${pre.route.name}）</small>：切ると<b>${sh(me)}</b>・受け入れ<b>${me.uke.length}種${me.cnt}枚</b></p><p class="gsub">総合順位：<b>${rank}位</b>／${pre.list.length}種類（向聴数→受け入れ枚数（ドラ1枚は受け入れ${me.D||4}枚分）→種類→セオリーの切り順で比べています）</p>`+gRankWhyHTML(t);
   h+=gUkeHTML(me.uke,gVisible(0),17)+'<p class="gsub">牌の下の数字は残り枚数（自分から見えていない枚数）</p>';
   if(me.s>best.s)h+=`<p class="gng">向聴数が戻ります（${sh(best)}→${sh(me)}）</p>`;
   else if(best.t!==t&&best.cnt>me.cnt)h+=`<p>受け入れが最も多いのは <b>${tLabel(best.t)}</b>を切ったとき（${sh(best)}・${best.uke.length}種${best.cnt}枚）。この牌との差は${best.cnt-me.cnt}枚${me.cnt>=best.cnt*0.85||best.cnt-me.cnt<=2?'で、ほぼ同じです':'です'}。</p>`;
@@ -5142,7 +5151,7 @@ function gHelp(){openSheet(`<h2>実戦モードの使い方</h2><ul class="guide
 <li>切るたびに<b>評価</b>（◎最善・○ほぼ同じ・△もう一歩・×悪手）と、受け入れ「何種何枚」の比較が出ます</li>
 <li><b>点数・符</b>：符の材料（刻子・待ちなど）と、聴牌したら待ちごとの点数表（ダマ／立直 × ロン／ツモ）</li>
 <li><b>危険度</b>：立直や聴牌気配（2副露・役牌やドラのポン・染め手・終盤）の相手がいると、自分の牌の安全度A〜Eと根拠、押し引きの目安を表示</li>
-<li>鳴ける牌が出ると、鳴くべきかの助言（★）が出ます。手牌の下の小さな数字は「切る順位」です（1が最善）。①向聴数 ②受け入れ枚数 ③受け入れ種類 ④セオリーの切り順（オタ風→1・9→役牌→2・8→3〜7、ドラ・赤は残す）の順に比べて付けています</li>
+<li>鳴ける牌が出ると、鳴くべきかの助言（★）が出ます。手牌の下の小さな数字は「切る順位」です（1が最善）。①向聴数 ②受け入れ枚数（ドラ・赤ドラを切る場合は、1翻を受け入れ数枚分として差し引く）③受け入れ種類 ④セオリーの切り順（オタ風→1・9→役牌→2・8→3〜7）の順に比べて付けています</li>
 <li>アガったら<b>すぐに点数を申告</b>（立直なら先に裏ドラをめくる）。CPUがアガったら、その申告が正しいか<b>検算</b>します</li>
 <li><b>↶ 戻る</b>で1つ前の判断に戻ってやり直せます。<b>⏩</b>でCPUの速さ（ゆっくり／ふつう／速い／タップ）を切り替え。「タップ」は自分が切ったあと1回タップすると、次に自分の番か鳴きの確認が来るまで自動で進みます。<b>鳴きあり／なし</b>で、鳴ける牌が出たときの確認を出すかどうかを切り替え</li>
 <li><b>≡</b>メニューで、テーマ（点数練習＝1向聴スタート・押し引き・鳴き判断・親番・オーラス条件）を選んだり、段階申告・待ち当てクイズのオン／オフ、成績と苦手の確認ができます</li>
