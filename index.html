@@ -565,7 +565,7 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .griv .tile,.ghand-rv .tile,.gmeld .tile{margin-bottom:3px}
 .tile.tk{opacity:.3}
 .gmeld{display:flex;gap:4px;justify-content:flex-end}
-.gm{display:inline-flex;align-items:flex-end}
+.gm{position:relative;display:inline-flex;align-items:flex-end}
 .gside{display:grid;grid-template-columns:1fr 1fr;gap:3px}
 .gcen{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 10px;font-size:12px;font-weight:700;--tw:19px;padding:1px 0}
 .gcen b{font-size:14px}
@@ -574,9 +574,11 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .ghand-rv{display:flex;flex-wrap:wrap;gap:1px;margin-top:2px;padding-top:2px;border-top:1px dashed var(--line)}
 .gban{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);padding:6px 16px;border-radius:999px;font-weight:800;font-size:15px;pointer-events:none;white-space:nowrap;animation:gfade 1.8s forwards;z-index:2}
 @keyframes gfade{0%,75%{opacity:1}100%{opacity:0}}
-.ghand{flex:none;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding-top:8px;--hw:min(30px,calc((min(100vw,600px) - 26px) / var(--n)))}
+.ghand{flex:none;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding-top:15px;padding-bottom:2px;--hw:min(30px,calc((min(100vw,600px) - 26px) / var(--n)))}
 .ghand .gtile{--tw:var(--hw)}
-.gtile{border:0;background:none;padding:0;margin:0;display:inline-flex;transition:transform .1s;color:inherit}
+.gtile{position:relative;border:0;background:none;padding:0;margin:0;display:inline-flex;transition:transform .1s;color:inherit}
+.gtile:not([disabled]):active{transform:translateY(-6px)}
+.gfub{position:absolute;left:0;bottom:100%;margin-bottom:1px;width:calc(var(--tw) * var(--k) + (var(--k) - 1) * 1px);font-size:9.5px;line-height:13px;font-weight:800;text-align:center;white-space:nowrap;border-radius:4px;background:var(--good-bg);color:var(--good);pointer-events:none;overflow:hidden;z-index:1}
 .gtile.sel{transform:translateY(-8px)}
 .gtile.sel .tile{outline:2px solid var(--sel);outline-offset:1px}
 .gtile.x{opacity:.45}.gtile[disabled]{cursor:default}
@@ -606,14 +608,14 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .gtab tr.me td{background:var(--sel-soft)}
 .guke{display:flex;flex-wrap:wrap;gap:1px;margin-top:2px}.guke .tile{margin-bottom:1px}
 .gg{font-weight:800;padding:1px 8px;border-radius:999px;white-space:nowrap}
-.gg.best,.gg.good{background:var(--good-bg);color:var(--good)}.gg.ok{background:var(--warn-bg);color:var(--warn)}.gg.bad{background:var(--bad-bg);color:var(--bad)}.gg.auto{background:var(--bg)}
+.gg.best,.gg.good{background:var(--good-bg);color:var(--good)}.gg.ok{background:var(--warn-bg);color:var(--ink)}.gg.bad{background:var(--bad-bg);color:var(--bad)}.gg.auto{background:var(--bg)}
 .gevh{font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .gpf{border-left:4px solid var(--good);padding:4px 8px;margin:5px 0;background:var(--bg);border-radius:6px}
 .gpf.mawashi{border-color:var(--warn)}.gpf.fold{border-color:var(--bad)}
 .gpf ul,.gadv ul,.gfu ul,.gsum ul{margin:2px 0;padding-left:18px}
 .gadv{border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin:4px 0}.gadv.yes{border-color:var(--good)}
 .dgb{display:inline-block;min-width:20px;text-align:center;border-radius:5px;font-weight:800;margin-right:4px;border:1px solid currentColor}
-.dgb.rA,.dgb.rB{background:var(--good-bg);color:var(--good)}.dgb.rC{background:var(--warn-bg);color:var(--warn)}.dgb.rD,.dgb.rE{background:var(--bad-bg);color:var(--bad)}.dgb.rE{font-size:14px}
+.dgb.rA,.dgb.rB{background:var(--good-bg);color:var(--good)}.dgb.rC{background:var(--warn-bg);color:var(--ink);border-color:var(--warn)}.dgb.rD,.dgb.rE{background:var(--bad-bg);color:var(--bad)}.dgb.rE{font-size:14px}
 .gwhy{font-size:11.5px}
 .gng{color:var(--bad);font-weight:700;font-style:normal}
 .gbar{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr 1fr 40px;gap:5px}
@@ -4465,7 +4467,7 @@ function gRyukyoku(){
 const gT=(id,o={})=>tileHTML(kd(id),{...o,cls:((o.cls||'')+(isRedId(id)?' aka':'')).trim()});
 const GRADE={best:['◎','最善'],good:['○','ほぼ同じ'],ok:['△','もう一歩'],bad:['×','悪手'],auto:['・','']};
 function gRiverHTML(P){return P.river.map(x=>gT(x.id,{side:x.rc,cls:(x.tg?'tg ':'')+(x.taken?'tk':'')})).join('');}
-function gMeldHTML(P){return P.melds.map(m=>`<span class="gm">${m.k==='ankan'?gT(m.ids[0],{back:true})+gT(m.ids[1])+gT(m.ids[2])+gT(m.ids[3],{back:true}):m.ids.map(id=>gT(id,{side:id===m.called})).join('')}</span>`).join('');}
+function gMeldHTML(P,fu){return P.melds.map(m=>`<span class="gm">${fu?gMeldFu(m):''}${m.k==='ankan'?gT(m.ids[0],{back:true})+gT(m.ids[1])+gT(m.ids[2])+gT(m.ids[3],{back:true}):m.ids.map(id=>gT(id,{side:id===m.called})).join('')}</span>`).join('');}
 function gOppHTML(q){
   const Q=GM.P[q],w=gWind(q),thr=(GM.pre&&GM.pre.thr||gThreats(0)).find(x=>x.q===q);
   const reveal=GM.over&&(GM.over.type==='draw'||GM.over.p===q);
@@ -4476,14 +4478,25 @@ function gCenterHTML(){
   const ura=GM.over&&GM.over.type==='win'&&GM.over.ura&&GM.over.uraFlipped;
   return `<div class="gcen"><span>${KAZE[GM.bakaze-27]}1局${GM.honba?` ${GM.honba}本場`:''}</span><span class="gdora">ドラ表示 ${gInds().map(id=>gT(id)).join('')}</span>${ura?`<span class="gdora">裏 ${gUras().map(id=>gT(id)).join('')}</span>`:''}<span>残り<b>${GM.wall.length}</b></span>${GM.kyotaku?`<span>供託${GM.kyotaku}</span>`:''}</div>`;
 }
+// 手牌の上に出す符のラベル（暗刻・役牌の対子）。キーは各まとまりの先頭の牌id
+function gHandFu(list){
+  const o={},seen={};
+  list.forEach((id,i)=>{const t=kd(id);if(seen[t])return;seen[t]=1;const n=list.filter(x=>kd(x)===t).length;
+    if(n>=3){const v=isYao(t)?8:4;o[id]={k:n,t:`暗刻${v}符`};}
+    else if(n===2){const r=(t===GM.bakaze?1:0)+(t===gWind(0)?1:0)+(t>=31?1:0);if(r){const v=r>=2?rules.renpu:2;o[id]={k:2,t:`頭${v}符`};}}});
+  return o;
+}
+function gMeldFu(m){const y=isYao(m.t);if(m.k==='chi')return '';const v=m.k==='pon'?(y?4:2):m.k==='ankan'?(y?32:16):(y?16:8);
+  return `<span class="gfub" style="--k:${m.ids.length}">${m.k==='pon'?'明刻':m.k==='ankan'?'暗槓':'明槓'}${v}符</span>`;}
 function gHandHTML(){
   const P=GM.P[0],pr=GM.prompt,myTurn=pr&&pr.kind==='turn',drawn=GM.drawn;
   const pre=GM.pre;const rsel=GM.rsel;
-  const list=P.hand.filter(id=>id!==drawn||!myTurn||GM.phase!=='act');
+  const list=P.hand.filter(id=>id!==drawn||!myTurn||GM.phase!=='act').sort((a,b)=>a-b);
+  const fub=gHandFu(list);
   const okT=id=>{if(!myTurn)return false;const t=kd(id);if(pre&&pre.ban.includes(t))return false;if(rsel){const x=pre.list.find(y=>y.t===t);return x&&x.s===0;}return !P.riichi||id===drawn;};
-  const btn=(id,extra='')=>{const ok=okT(id);return `<button type="button" class="gtile ${GM.sel===id?'sel':''} ${myTurn&&!ok?'x':''} ${extra}" data-id="${id}" ${ok?'':'disabled'} aria-label="${tLabel(kd(id))}${isRedId(id)?'（赤）':''}">${gT(id)}</button>`;};
+  const btn=(id,extra='')=>{const ok=okT(id),b=fub[id];return `<button type="button" class="gtile ${myTurn&&!ok?'x':''} ${extra}" data-id="${id}" ${ok?'':'disabled'} aria-label="${tLabel(kd(id))}${isRedId(id)?'（赤）':''}">${b?`<span class="gfub" style="--k:${b.k}">${b.t}</span>`:''}${gT(id)}</button>`;};
   const n=P.hand.length+(P.melds.length?P.melds.reduce((a,m)=>a+m.ids.length,0)*0.72+0.6:0)+0.6;
-  return `<div class="ghand" style="--n:${Math.max(n,14.6)}">${list.map(id=>btn(id)).join('')}${myTurn&&GM.phase==='act'&&drawn!=null&&P.hand.includes(drawn)?`<span class="gsp"></span>${btn(drawn,'drawn')}`:''}${P.melds.length?`<span class="gsp"></span><span class="gmy">${gMeldHTML(P)}</span>`:''}</div>`;
+  return `<div class="ghand" style="--n:${Math.max(n,14.6)}">${list.map(id=>btn(id)).join('')}${myTurn&&GM.phase==='act'&&drawn!=null&&P.hand.includes(drawn)?`<span class="gsp"></span>${btn(drawn,'drawn')}`:''}${P.melds.length?`<span class="gsp"></span><span class="gmy">${gMeldHTML(P,true)}</span>`:''}</div>`;
 }
 function gActsHTML(){
   const pr=GM.prompt,P=GM.P[0],b=[];
@@ -4497,8 +4510,7 @@ function gActsHTML(){
     if(GM.canTsumo)b.push(`<button type="button" class="gbtn hot" data-ga="tsumo">ツモ</button>`);
     if(GM.pre&&GM.pre.riichiOK&&!P.riichi)b.push(`<button type="button" class="gbtn ${GM.rsel?'on':''}" data-ga="riichi">${GM.rsel?'立直をやめる':'立直'}</button>`);
     (GM.kanOpts||[]).forEach((o,i)=>b.push(`<button type="button" class="gbtn" data-gk="${i}">${o.k==='ankan'?'暗槓':'加槓'} ${tLabel(o.t)}</button>`));
-    if(GM.sel!=null)b.push(`<button type="button" class="gbtn go" data-ga="cut">${GM.rsel?'立直して ':''}${tLabel(kd(GM.sel))}を切る</button>`);
-    else b.push(`<span class="ghint">${P.riichi?'立直中：ツモ切りします':GM.rsel?'立直する牌を選ぶ（聴牌が残る牌だけ選べます）':'切る牌をタップ（もう一度タップで切る）'}</span>`);
+    b.push(`<span class="ghint">${P.riichi?'立直中：ツモ切りします':GM.rsel?'立直する牌を選ぶ（聴牌が残る牌だけ選べます）':'切る牌をタップ（戻るでやり直せます）'}</span>`);
   }else if(gWaiter&&gWaiter.res)b.push(`<button type="button" class="gbtn go" data-ga="next">次へ ▶</button>`);
   else b.push(`<span class="ghint">${GM.banner||'…'}</span>`);
   return `<div class="gacts">${b.join('')}</div>`;
@@ -4629,21 +4641,21 @@ function drawGame(){
     ${banner?`<div class="gban">${banner}</div>`:''}
   </div>
 <!--CTRL-->
-  ${gHandHTML()}
-  ${over?`<div class="gover">${gOverHTML()}</div>`:gActsHTML()+gPanelHTML()}
-  ${gBarHTML()}`);
+  ${over?`<div class="gover">${gOverHTML()}</div>`:gPanelHTML()+gActsHTML()}
+  ${gBarHTML()}
+  ${gHandHTML()}`);
   gBind();
 }
 function gBind(){
   root.querySelectorAll('.gtile:not([disabled])').forEach(b=>b.onclick=()=>{const id=+b.dataset.id;
-    if(GM.sel===id){GM.sel=null;gUserDiscard(id,!!GM.rsel);GM.rsel=false;return;}GM.sel=id;drawGame();});
+    const r=!!GM.rsel;GM.rsel=false;gUserDiscard(id,r);});
   root.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{gTab=b.dataset.gt;drawGame();});
   root.querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>gUserCall(+b.dataset.gc));
   root.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>gUserKan(+b.dataset.gk));
   root.querySelectorAll('[data-gchk]').forEach(b=>b.onclick=()=>{const o=GM.over;o.chk=b.dataset.gchk==='1';const ok=o.chk===!o.declWrong;gstat.chkN++;if(ok)gstat.chkOk++;saveGstat();o.stage='done';drawGame();});
   root.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const a=b.dataset.ga,pr=GM.prompt;
     if(a==='cut'&&GM.sel!=null){const id=GM.sel;GM.sel=null;const r=!!GM.rsel;GM.rsel=false;gUserDiscard(id,r);}
-    else if(a==='riichi'){GM.rsel=!GM.rsel;GM.sel=null;drawGame();}
+    else if(a==='riichi'){GM.rsel=!GM.rsel;drawGame();}
     else if(a==='tsumo'){GM.prompt=null;gWin(0,GM.drawn,true);if(GM.over.ura)GM.over.stage='ura';else gDeclStart();drawGame();}
     else if(a==='ron'){GM.prompt=null;gWin(0,pr.id,false,pr.p);if(GM.over.ura)GM.over.stage='ura';else gDeclStart();drawGame();}
     else if(a==='skipron'){GM.P[0].tmpFuri=true;if(GM.P[0].riichi)GM.P[0].riichiFuri=true;GM.prompt=null;(async()=>{const stop=await gAfterDiscard(pr.p,{noRon0:true});if(!stop)gLoop();else drawGame();})();}
@@ -4689,7 +4701,8 @@ function gAskAI(){
     run();});
 }
 function gHelp(){openSheet(`<h2>実戦モードの使い方</h2><ul class="guide">
-<li>CPU3人と1局を打ちます。<b>切る牌をタップ</b>して選び、<b>もう一度タップ</b>（または「〜を切る」）で切ります</li>
+<li>CPU3人と1局を打ちます。画面の下に自分の手牌、その上にボタンと解説、いちばん上に卓（捨て牌）が並びます</li>
+<li><b>切る牌をタップ</b>するとすぐ切ります。間違えたら<b>↶ 戻る</b>でやり直せます。手牌の上の緑のラベルは、その牌で付く<b>符</b>（暗刻・役牌の雀頭・鳴いた刻子や槓子）です</li>
 <li>切るたびに<b>評価</b>（◎最善・○ほぼ同じ・△もう一歩・×悪手）と、受け入れ「何種何枚」の比較が出ます</li>
 <li><b>点数・符</b>：符の材料（刻子・待ちなど）と、聴牌したら待ちごとの点数表（ダマ／立直 × ロン／ツモ）</li>
 <li><b>危険度</b>：立直や聴牌気配（2副露・役牌やドラのポン・染め手・終盤）の相手がいると、自分の牌の安全度A〜Eと根拠、押し引きの目安を表示</li>
