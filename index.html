@@ -548,7 +548,7 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .lq summary{font-weight:700;cursor:pointer}
 .lq div{margin-top:6px}
 .app.aimode .act{display:none}
-.app.gamemode .act,.app.gamemode .tools{display:none}
+.app.gamemode .act,.app.gamemode .tools,.app.gamemode .hdr{display:none}
 .app.gamemode .view{flex:none;max-height:56%;gap:0;padding-bottom:2px}
 .app.gamemode .ctrl{flex:1;min-height:0;gap:5px;padding-top:5px}
 .gtbl{position:relative;display:flex;flex-direction:column;gap:3px;font-size:12px}
@@ -5390,9 +5390,9 @@ function gMenu(){
   <p><b>点数の計算・解説</b></p><div class="seg c2" role="group"><button type="button" data-gcm="normal" aria-pressed="${gset.calc!=='shibu'}">通常（符を足す）</button><button type="button" data-gcm="shibu" aria-pressed="${gset.calc==='shibu'}">渋川式（表と段階）</button></div>
   <p><b>設定</b></p>${tog('stage','点数を段階で申告','通常：符→翻→点数／渋川式：表→翻→段階→点数の順に答える')}${tog('quiz','立直の待ち当てクイズ','CPUが立直したら、待ちを予想する')}${tog('naki','鳴きの確認','鳴ける牌が出たら、鳴くかどうか聞く')}${tog('shmark','向聴数が戻る牌を色分け','切ると向聴数が戻る牌は、手牌の下の順位の数字を薄い灰色（点線の下線つき）で表示')}
   <p><b>解説の量</b></p><div class="seg" style="display:grid;grid-template-columns:1fr 1fr" role="group"><button type="button" data-gdt="brief" aria-pressed="${gset.detail==='brief'}">要点だけ</button><button type="button" data-gdt="full" aria-pressed="${gset.detail!=='brief'}">詳しく</button></div>
-  <div class="gmrow"><button type="button" class="ghost" id="grv">📝 復習（${gReviewList().length}問）</button><button type="button" class="ghost" id="gst">📊 成績と苦手</button></div><div class="gmrow"><button type="button" class="ghost" id="ghp">？ 使い方</button></div>
+  <div class="gmrow"><button type="button" class="ghost" id="grv">📝 復習（${gReviewList().length}問）</button><button type="button" class="ghost" id="gst">📊 成績と苦手</button></div><div class="gmrow"><button type="button" class="ghost" id="ghp">？ 使い方</button><button type="button" class="ghost" id="gtt">← 対局（点数管理）へ</button></div>
   <button class="primary" type="button" id="cls">閉じる</button>`,()=>{
-    $('#cls').onclick=()=>{closeSheet();drawGame();};$('#gst').onclick=()=>{closeSheet();gStatsSheet();};$('#grv').onclick=()=>{closeSheet();gReviewStart(0);};$('#ghp').onclick=()=>{closeSheet();gHelp();};
+    $('#cls').onclick=()=>{closeSheet();drawGame();};$('#gst').onclick=()=>{closeSheet();gStatsSheet();};$('#grv').onclick=()=>{closeSheet();gReviewStart(0);};$('#gtt').onclick=()=>{closeSheet();gPause();shared.exit();};$('#ghp').onclick=()=>{closeSheet();gHelp();};
     panel.querySelectorAll('[data-gs]').forEach(c=>c.onchange=()=>{gset[c.dataset.gs]=c.checked;saveGset();});
     panel.querySelectorAll('[data-gdt]').forEach(b=>b.onclick=()=>{gset.detail=b.dataset.gdt;saveGset();panel.querySelectorAll('[data-gdt]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
     panel.querySelectorAll('[data-gcm]').forEach(b=>b.onclick=()=>{gset.calc=b.dataset.gcm;saveGset();panel.querySelectorAll('[data-gcm]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
@@ -5716,7 +5716,7 @@ root.querySelectorAll('#lv button').forEach(b=>b.onclick=()=>{levels[mode]=+b.da
 root.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('#toTable').onclick=()=>shared.exit();
 setMode(mode);
-return{sync(){const k=shared.getKiriage();if(rules.kiriage!==k){rules.kiriage=k;if(Q&&!Q.done)next();}}};
+return{sync(){const k=shared.getKiriage();if(rules.kiriage!==k){rules.kiriage=k;if(Q&&!Q.done)next();}if(mode==='game'&&GM)newGame();}};
 }
 </script>
 
