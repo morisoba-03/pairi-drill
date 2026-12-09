@@ -4003,7 +4003,9 @@ const gRand=()=>{let x=GM.seed|0;x^=x<<13;x^=x>>>17;x^=x<<5;GM.seed=(x>>>0)||1;r
 function gCounts(ids){const c=zeros();ids.forEach(id=>c[kd(id)]++);return c;}
 const gEngMelds=P=>P.melds.map(m=>({k:m.k==='kakan'?'minkan':m.k,t:m.t}));
 // 鳴きを考えた向聴数（k＝副露数）。門前なら七対子・国士も見る
-function gShanten(c,k){
+function gShanten(c,k,mode){ // mode：'std'＝一般手だけ、'chi'＝七対子だけ、'kok'＝国士だけ、なし＝いちばん小さいもの
+  if(mode==='chi'||mode==='kok'){if(k)return 99;let pr=0,kinds=0,yk=0,yp=0;for(let t=0;t<34;t++){if(c[t]>=2)pr++;if(c[t])kinds++;if(isYao(t)&&c[t]){yk++;if(c[t]>=2)yp=1;}}
+    return mode==='chi'?6-pr+Math.max(0,7-kinds):13-yk-yp;}
   let best=8,hp=0;const lim=4-k;
   function rec(i,m,t){
     while(i<34&&!c[i])i++;
@@ -4019,7 +4021,7 @@ function gShanten(c,k){
   }
   hp=0;rec(0,0,0);
   for(let p=0;p<34;p++){if(c[p]>=2){c[p]-=2;hp=1;rec(0,0,0);c[p]+=2;}}
-  if(k===0){
+  if(k===0&&mode!=='std'){
     let pr=0,kinds=0;for(let t=0;t<34;t++){if(c[t]>=2)pr++;if(c[t])kinds++;}
     best=Math.min(best,6-pr+Math.max(0,7-kinds));
     let yk=0,yp=0;for(let t=0;t<34;t++)if(isYao(t)&&c[t]){yk++;if(c[t]>=2)yp=1;}
@@ -4034,11 +4036,11 @@ function gVisible(p){
   gInds().forEach(id=>V[kd(id)]++);return V;
 }
 // 打牌候補ごとの向聴数と受け入れ（見えている牌を除いた残り枚数）
-function gAnalyze(p,hand){
+function gAnalyze(p,hand,mode){
   const P=GM.P[p],ids=hand||P.hand,c=gCounts(ids),k=P.melds.length,V=gVisible(p),out=[],seen=new Set();
   for(const id of ids){const t=kd(id);if(seen.has(t))continue;seen.add(t);
-    c[t]--;const s=gShanten(c,k);const uke=[];let cnt=0;
-    for(let u=0;u<34;u++){const rest=4-V[u];if(rest<=0||c[u]>=4)continue;c[u]++;if(gShanten(c,k)<s){uke.push(u);cnt+=rest;}c[u]--;}
+    c[t]--;const s=gShanten(c,k,mode);const uke=[];let cnt=0;
+    for(let u=0;u<34;u++){const rest=4-V[u];if(rest<=0||c[u]>=4)continue;c[u]++;if(gShanten(c,k,mode)<s){uke.push(u);cnt+=rest;}c[u]--;}
     c[t]++;out.push({t,s,uke,cnt});}
   out.sort((a,b)=>a.s-b.s||b.cnt-a.cnt||b.uke.length-a.uke.length);return out;
 }
@@ -4316,12 +4318,27 @@ function gUserTurn(){
   gSnap();drawGame();
 }
 // 打牌前の分析（評価・ヒント・危険度・押し引きに使う）
+// 打牌の評価は「一般手（4面子1雀頭）」の向聴数と受け入れが基準。
+// 七対子・国士は別ルートとして計算し、はっきり近いとき（2向聴以上近い・そちらだけ聴牌）だけ基準をそちらに切り替える
 function gPreAnalysis(){
-  const P=GM.P[0],an=gAnalyze(0),thr=gThreats(0);
+  const P=GM.P[0],thr=gThreats(0),k=P.melds.length;
   const ban=GM.phase==='discardOnly'?gKuikae(P.melds[P.melds.length-1]):[];
-  const list=an.filter(x=>!ban.includes(x.t)).map(x=>({...x,dg:thr.length?gTileDanger(0,x.t,thr):null}));
-  const riichiOK=P.melds.every(m=>m.k==='ankan')&&!P.riichi&&GM.wall.length>=4&&GM.scores[0]>=1000&&list.some(x=>x.s===0);
-  return{list,thr,ban,riichiOK,pf:thr.length?gPushFold(list,thr):null,menzen:P.melds.every(m=>m.k==='ankan')};
+  const prep=an=>an.filter(x=>!ban.includes(x.t)).map(x=>({...x,dg:thr.length?gTileDanger(0,x.t,thr):null}));
+  const std=prep(gAnalyze(0,null,'std')),all=prep(gAnalyze(0));
+  const routes=[{key:'std',name:'一般手',list:std}];
+  if(k===0){routes.push({key:'chi',name:'七対子',list:prep(gAnalyze(0,null,'chi'))});routes.push({key:'kok',name:'国士無双',list:prep(gAnalyze(0,null,'kok'))});}
+  const sb=std[0].s;let main=routes[0];
+  routes.slice(1).forEach(r=>{const b=r.list[0].s;if((b<=sb-2||(b===0&&sb>0))&&b<main.list[0].s)main=r;});
+  const alts=routes.filter(r=>r!==main&&r.list[0].s<=main.list[0].s&&r.list[0].s<=3);
+  const list=main.list;
+  const riichiOK=P.melds.every(m=>m.k==='ankan')&&!P.riichi&&GM.wall.length>=4&&GM.scores[0]>=1000&&all.some(x=>x.s===0);
+  return{list,all,route:main,alts,thr,ban,riichiOK,pf:thr.length?gPushFold(list,thr):null,menzen:P.melds.every(m=>m.k==='ankan')};
+}
+// 別ルート（七対子など）の説明
+function gAltHTML(pre,t){
+  if(!pre.alts||!pre.alts.length)return '';
+  return pre.alts.map(r=>{const b=r.list[0],me=t!=null?r.list.find(x=>x.t===t):null,sh=x=>x.s===0?'聴牌':x.s+'向聴';
+    return `<p class="gsub">${r.name}ルート：最善は ${tLabel(b.t)}（${sh(b)}・${b.uke.length}種${b.cnt}枚）${me&&me.t!==b.t?`／${tLabel(t)}を切ると${sh(me)}・${me.cnt}枚`:me?'＝この牌が最善':''}</p>`;}).join('');
 }
 // 押し引きの目安
 function gPushFold(list,thr){
@@ -4395,7 +4412,7 @@ function gUserDiscard(id,riichi,auto){
   const P=GM.P[0],t=kd(id),pre=GM.pre||gPreAnalysis();
   const me=pre.list.find(x=>x.t===t);
   if(pre.ban.includes(t)){GM.banner='喰い替えになる牌は切れません';drawGame();return;}
-  if(riichi&&me.s!==0)return;
+  if(riichi&&(pre.all.find(x=>x.t===t)||{}).s!==0)return;
   const best=pre.list[0];
   let grade,gtext;
   if(auto){grade='auto';gtext='立直中のツモ切り';}
@@ -4415,8 +4432,12 @@ function gUserDiscard(id,riichi,auto){
       const alt=pre.list.filter(x=>x.s===best.s&&x.cnt>=best.cnt-2&&x.dg.danger<me.dg.danger-1)[0];
       if(alt){grade='ok';gtext+=`。ほぼ同じ受け入れで、より安全な${tLabel(alt.t)}がある`;}
     }
+    if(grade==='ok'||grade==='bad'){ // 七対子など別ルートでは良い選択か
+      for(const r of pre.alts||[]){const b=r.list[0],x=r.list.find(y=>y.t===t);
+        if(x&&x.s===b.s&&b.s<=me.s&&(x.cnt>=b.cnt*0.85||b.cnt-x.cnt<=2)){grade='good';gtext=`${r.name}を狙うなら${x.cnt>=b.cnt?'最善':'ほぼ最善'}（${pre.route.name}では${me.s>best.s?'向聴数が戻る':'受け入れ－'+(best.cnt-me.cnt)+'枚'}）`;break;}}
+    }
   }
-  const ev={turn:P.river.length+1,t,red:isRedId(id),grade,gtext,best,me,list:pre.list.slice(0,6),pf:pre.pf,thr:pre.thr,riichi,V:gVisible(0)};GM.lastUke=me.uke;
+  const ev={turn:P.river.length+1,t,red:isRedId(id),grade,gtext,best,me,list:pre.list.slice(0,6),pf:pre.pf,thr:pre.thr,riichi,V:gVisible(0),route:pre.route.name,altH:gAltHTML(pre,t)};GM.lastUke=me.uke;
   if(!auto){if(pre.pf){gstat.pfN++;if(grade==='best'||grade==='good')gstat.pfOk++;}else gstat['eff'+{best:'Best',good:'Good',ok:'Ok',bad:'Bad'}[grade]]++;saveGstat();}
   if(!auto){GM.evals.push(ev);GM.lastEval=ev;gTab='eval';GM.tapNext=true;}GM.showHint=false;
   GM.prompt=null;gDiscard(0,id,riichi);GM.pre=null;
@@ -4524,7 +4545,7 @@ function gHandHTML(){
   const list=P.hand.filter(id=>id!==drawn||!myTurn||GM.phase!=='act').sort((a,b)=>a-b);
   const fub=gHandFu(list);
   const rk={};if(myTurn&&pre&&!P.riichi){const L=pre.list;L.forEach(x=>{rk[x.t]=1+L.filter(y=>y.s<x.s||(y.s===x.s&&y.cnt>x.cnt)).length;});}
-  const okT=id=>{if(!myTurn)return false;const t=kd(id);if(pre&&pre.ban.includes(t))return false;if(rsel){const x=pre.list.find(y=>y.t===t);return x&&x.s===0;}return !P.riichi||id===drawn;};
+  const okT=id=>{if(!myTurn)return false;const t=kd(id);if(pre&&pre.ban.includes(t))return false;if(rsel){const x=pre.all.find(y=>y.t===t);return x&&x.s===0;}return !P.riichi||id===drawn;};
   const btn=(id,extra='')=>{const ok=okT(id),b=fub[id];return `<button type="button" class="gtile ${GM.sel===id?'sel':''} ${myTurn&&id===drawn&&GM.effDraw?'eff':''} ${myTurn&&!ok?'x':''} ${extra}" data-id="${id}" ${ok?'':'disabled'} aria-label="${tLabel(kd(id))}${isRedId(id)?'（赤）':''}">${b?`<span class="gfub" style="--k:${b.k}">${b.t}</span>`:''}${gT(id)}${rk[kd(id)]?`<span class="grk${rk[kd(id)]===1?' r1':''}">${rk[kd(id)]}</span>`:''}</button>`;};
   const n=P.hand.length+(P.melds.length?P.melds.reduce((a,m)=>a+m.ids.length,0)*0.72+0.6:0)+0.6;
   return `<div class="ghand" style="--n:${Math.max(n,14.6)}">${list.map(id=>btn(id)).join('')}${myTurn&&GM.phase==='act'&&drawn!=null&&P.hand.includes(drawn)?`<span class="gsp"></span>${btn(drawn,'drawn')}`:''}${P.melds.length?`<span class="gsp"></span><span class="gmy">${gMeldHTML(P,true)}</span>`:''}</div>`;
@@ -4561,11 +4582,12 @@ function gSelHTML(id){
   const best=pre.list[0],sh=x=>x.s===0?'聴牌':x.s+'向聴';
   const rank=pre.list.filter(x=>x.s<me.s||(x.s===me.s&&x.cnt>me.cnt)).length+1;
   let h=`<div class="gevh">仮選択 <span style="--tw:20px;display:inline-block;vertical-align:middle">${gT(id)}</span> <span class="gsub">もう一度タップで切る</span></div>`;
-  h+=`<p><b>牌効率</b>：切ると<b>${sh(me)}</b>・受け入れ<b>${me.uke.length}種${me.cnt}枚</b>（${pre.list.length}種類中 ${rank}位）</p>`;
+  h+=`<p><b>牌効率</b><small>（${pre.route.name}）</small>：切ると<b>${sh(me)}</b>・受け入れ<b>${me.uke.length}種${me.cnt}枚</b>（${pre.list.length}種類中 ${rank}位）</p>`;
   h+=gUkeHTML(me.uke,gVisible(0),17)+'<p class="gsub">牌の下の数字は残り枚数（自分から見えていない枚数）</p>';
   if(me.s>best.s)h+=`<p class="gng">向聴数が戻ります（${sh(best)}→${sh(me)}）</p>`;
   else if(best.t!==t&&best.cnt>me.cnt)h+=`<p>最善は <b>${tLabel(best.t)}</b>（${sh(best)}・${best.uke.length}種${best.cnt}枚）。差は${best.cnt-me.cnt}枚${me.cnt>=best.cnt*0.85||best.cnt-me.cnt<=2?'で、ほぼ同じ':''}。</p>`;
   else h+=`<p>受け入れは<b>最大</b>です。</p>`;
+  h+=gAltHTML(pre,t);
   if(GM.rsel&&me.s===0){const tb=gTenpaiTable(0,t);h+=`<p>立直すると待ち：${tb.rows.map(r=>tLabel(r.w)+'（残'+r.rem+'）').join('・')}${tb.furi?' <span class="gng">フリテン</span>':''}</p>`;}
   if(pre.thr.length){const d=me.dg;
     h+=`<p><b>危険度</b>：${gDangerBadge(d)}</p><ul>${(d.reasons||[]).map(r=>`<li>${r}</li>`).join('')}</ul>`;
@@ -4585,13 +4607,13 @@ function gEvalPanel(){
   if(ev){
     h+=`<div class="gevh">${gGradeHTML(ev)} <span style="--tw:20px;display:inline-block;vertical-align:middle">${tileHTML(ev.t)}</span> を切った：${ev.gtext}</div>`;
     if(ev.grade!=='best'&&ev.best.t!==ev.t)h+=`<p class="gsub">最善は ${tLabel(ev.best.t)}（${ev.best.s===0?'聴牌':ev.best.s+'向聴'}・受け入れ${ev.best.uke.length}種${ev.best.cnt}枚）${ev.pf&&ev.pf.act!=='push'?`／押し引きのおすすめは ${tLabel(ev.pf.rec.t)}`:''}</p>`;
-    h+=gPFHTML(ev.pf);
+    h+=(ev.altH||'')+gPFHTML(ev.pf);
     h+=gListHTML(ev.list,ev.t,ev.thr&&ev.thr.length,ev.V);
   }
   const dl=pr&&pr.kind==='turn'&&GM.effDraw!=null&&GM.drawn!=null?`<p class="gsub">ツモ ${tLabel(kd(GM.drawn))}：${GM.effDraw?'<b class="okc">有効牌（受け入れの牌）</b>':'受け入れ以外の牌'}</p>`:'';
   if(pr&&pr.kind==='turn'&&GM.sel!=null&&GM.pre)return dl+gSelHTML(GM.sel)+(ev?'<hr><p class="gsub">前の打牌</p>'+h:'');
   if(pr&&pr.kind==='turn'){
-    if(GM.showHint&&GM.pre)h=`<div class="gevh">💡 いまの候補（受け入れ順）</div>${gPFHTML(GM.pre.pf)}${gListHTML(GM.pre.list.slice(0,6),null,GM.pre.thr.length,gVisible(0))}`+(ev?'<hr>'+h:'');
+    if(GM.showHint&&GM.pre)h=`<div class="gevh">💡 いまの候補（${GM.pre.route.name}・受け入れ順）</div>${gAltHTML(GM.pre,null)}${gPFHTML(GM.pre.pf)}${gListHTML(GM.pre.list.slice(0,6),null,GM.pre.thr.length,gVisible(0))}`+(ev?'<hr>'+h:'');
     else h=dl+`<p class="gsub">${GM.P[0].riichi?'立直中です。':'切る牌を選ぶと、すぐに評価が出ます。'}<button type="button" class="glink" data-ga="hint">💡 先にヒントを見る</button></p>`+h;
   }
   return h||'<p class="gsub">まだ打牌していません。</p>';
@@ -4610,7 +4632,7 @@ function gScorePanel(){
   else h+=`<div class="gfu"><b>符のメモ</b><ul>${memo.lines.map(l=>`<li>${l}</li>`).join('')||'<li>刻子・役牌の対子などの符の材料はまだありません</li>'}<li>${memo.base}</li></ul></div>`;
   // 聴牌の準備表
   let tb=null,disc=null;
-  if(myTurn&&GM.pre){const tp=GM.pre.list.filter(x=>x.s===0);if(tp.length){disc=tp[0].t;tb=gTenpaiTable(0,disc);}}
+  if(myTurn&&GM.pre){const tp=GM.pre.all.filter(x=>x.s===0);if(tp.length){disc=tp[0].t;tb=gTenpaiTable(0,disc);}}
   else if(!myTurn&&s===0&&P.hand.length%3===1)tb=gTenpaiTable(0,null);
   if(tb&&tb.rows.length){
     const showR=tb.rows.some(r=>r.rRon);
@@ -4739,7 +4761,7 @@ function gBind(){
   root.querySelectorAll('[data-gchk]').forEach(b=>b.onclick=()=>{const o=GM.over;o.chk=b.dataset.gchk==='1';const ok=o.chk===!o.declWrong;gstat.chkN++;if(ok)gstat.chkOk++;saveGstat();o.stage='done';drawGame();});
   root.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const a=b.dataset.ga,pr=GM.prompt;
     if(a==='cut'&&GM.sel!=null){const id=GM.sel;GM.sel=null;const r=!!GM.rsel;GM.rsel=false;gUserDiscard(id,r);}
-    else if(a==='riichi'){GM.rsel=!GM.rsel;if(GM.sel!=null&&GM.rsel){const x=GM.pre.list.find(y=>y.t===kd(GM.sel));if(!x||x.s!==0)GM.sel=null;}drawGame();}
+    else if(a==='riichi'){GM.rsel=!GM.rsel;if(GM.sel!=null&&GM.rsel){const x=GM.pre.all.find(y=>y.t===kd(GM.sel));if(!x||x.s!==0)GM.sel=null;}drawGame();}
     else if(a==='tsumo'){GM.prompt=null;gWin(0,GM.drawn,true);if(GM.over.ura)GM.over.stage='ura';else gDeclStart();drawGame();}
     else if(a==='ron'){GM.prompt=null;gWin(0,pr.id,false,pr.p);if(GM.over.ura)GM.over.stage='ura';else gDeclStart();drawGame();}
     else if(a==='skipron'){GM.P[0].tmpFuri=true;if(GM.P[0].riichi)GM.P[0].riichiFuri=true;GM.prompt=null;(async()=>{const stop=await gAfterDiscard(pr.p,{noRon0:true});if(!stop)gLoop();else drawGame();})();}
