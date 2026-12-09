@@ -625,6 +625,8 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .dgb{display:inline-block;min-width:20px;text-align:center;border-radius:5px;font-weight:800;margin-right:4px;border:1px solid currentColor}
 .dgb.rA,.dgb.rB{background:var(--good-bg);color:var(--good)}.dgb.rC{background:var(--warn-bg);color:var(--ink);border-color:var(--warn)}.dgb.rD,.dgb.rE{background:var(--bad-bg);color:var(--bad)}.dgb.rE{font-size:14px}
 .gwhy{font-size:11.5px}
+.gnw{white-space:nowrap;font-size:11px}
+.grw{border-left:4px solid var(--good);background:var(--bg);border-radius:6px;padding:3px 8px;margin:4px 0}.grw ul{margin:2px 0;padding-left:16px}.grw summary{font-size:12px;font-weight:700;cursor:pointer;padding:3px 0}.grw .gtab td small{color:var(--muted)}
 .gth1{display:block;color:var(--muted);font-size:10.5px}
 .gtheo{border-left:4px solid var(--sel);background:var(--bg);border-radius:6px;padding:3px 8px;margin:5px 0}.gtheo ul{margin:2px 0;padding-left:18px}
 .gtab th{white-space:nowrap}.dgb{font-size:12px}.dgb+small{font-size:10px;white-space:nowrap;display:inline!important}.gtab td:has(.dgb){white-space:nowrap}
@@ -4698,22 +4700,53 @@ function gTheoryFold(list){
 const gBetter=(y,x)=>y.s<x.s||(y.s===x.s&&(y.cnt>x.cnt||(y.cnt===x.cnt&&(y.uke.length>x.uke.length||(y.uke.length===x.uke.length&&(y.kv||0)<(x.kv||0)-0.05)))));
 const gRankOf=(L,x)=>1+L.filter(y=>gBetter(y,x)).length;
 // 牌の「残す価値」（小さいほど先に切る）。受け入れ枚数が同じときの並び順に使う＝セオリーの切り順
-function gKeepVal(p,c,t,ids){
-  let v;
+function gKeepInfo(p,c,t,ids){
+  let v,label;
   if(t>=27){
-    if(c[t]>=2)v=6;
+    if(c[t]>=2){v=6;label='字牌の対子・暗刻';}
     else{const jz=t===gWind(p),bz=t===GM.bakaze;
-      if(jz)v=2.3;else if(t>=31)v=2.2;else if(bz)v=2.1;
-      else{const q=[0,1,2,3].find(x=>gWind(x)===t),rel=(q-p+4)%4;v=rel===1?1.0:rel===2?1.1:1.2;}}
+      if(jz&&bz){v=2.4;label='ダブ風（重なれば2翻）';}
+      else if(jz){v=2.3;label='自風（自分だけの役牌）';}
+      else if(t>=31){v=2.2;label='三元牌（重なれば役牌）';}
+      else if(bz){v=2.1;label='場風（全員の役牌・早めに切る）';}
+      else{const q=[0,1,2,3].find(x=>gWind(x)===t),rel=(q-p+4)%4;v=rel===1?1.0:rel===2?1.1:1.2;label=`オタ風（${['','下家','対面','上家'][rel]}の風）`;}}
   }else{
     const n=t%9+1,b=suitOf(t)*9,has=k=>k>=1&&k<=9&&c[b+k-1]>0;
-    if(c[t]>=2)v=6;
-    else if([n-2,n-1,n+1,n+2].some(has))v=5;
-    else{v=(n===1||n===9)?((has(5)&&!has(n===1?3:7))?2.6:2):(n===2||n===8)?2.5:3;if(n>=3&&n<=7&&(has(n+3)||has(n-3)))v-=0.3;}
+    if(c[t]>=2){v=6;label='対子・暗刻';}
+    else if([n-2,n-1,n+1,n+2].some(has)){v=5;label='ターツ・面子の一部';}
+    else if(n===1||n===9){if(has(5)&&!has(n===1?3:7)){v=2.6;label=`同じ色に5がある${n}（リャンカンの種）`;}else{v=2;label='孤立の1・9（受け入れ3種）';}}
+    else if(n===2||n===8){v=2.5;label='孤立の2・8（受け入れ4種）';}
+    else if(has(n+3)||has(n-3)){v=2.7;label=`孤立の${n}（スジの${has(n+3)?n+3:n-3}と受けが重なる）`;}
+    else{v=3;label='孤立の3〜7（受け入れ5種）';}
   }
-  if(gInds().map(id=>nextDora(kd(id))).includes(t))v+=1;
-  if(ids&&ids.some(id=>kd(id)===t&&isRedId(id)))v+=0.5;
-  return v;
+  if(gInds().map(id=>nextDora(kd(id))).includes(t)){v+=1;label+='＋ドラ';}
+  if(ids&&ids.some(id=>kd(id)===t&&isRedId(id))){v+=0.5;label+='＋赤';}
+  return{v,label};
+}
+function gKeepVal(p,c,t,ids){return gKeepInfo(p,c,t,ids).v;}
+// 2つの候補の順位の決め手（aがbより上）
+function gWhyBetter(a,b){
+  const sh=x=>x.s===0?'聴牌':x.s+'向聴';
+  if(a.s!==b.s)return `向聴数（${sh(a)} ＜ ${sh(b)}）`;
+  if(a.cnt!==b.cnt)return `受け入れ枚数（${a.cnt}枚 ＞ ${b.cnt}枚）`;
+  if(a.uke.length!==b.uke.length)return `受け入れの種類（${a.uke.length}種 ＞ ${b.uke.length}種）`;
+  const P=GM.P[0],c=gCounts(P.hand),ka=gKeepInfo(0,c,a.t,P.hand),kb=gKeepInfo(0,c,b.t,P.hand);
+  if(Math.abs(ka.v-kb.v)<0.05)return '同じ評価（同順位）';
+  return `受け入れは同じ。セオリーの切り順：${tLabel(a.t)}＝${ka.label} は、${tLabel(b.t)}＝${kb.label} より先に切る`;
+}
+// 仮選択した牌の順位の理由と、順位表
+function gRankWhyHTML(t){
+  const pre=GM.pre,L=pre.list,me=L.find(x=>x.t===t);if(!me)return '';
+  const rk=x=>gRankOf(L,x),r=rk(me),P=GM.P[0],c=gCounts(P.hand);
+  const above=L.filter(x=>rk(x)<r).pop(),below=L.find(x=>rk(x)>r),same=L.filter(x=>x!==me&&rk(x)===r);
+  const li=[];
+  if(above)li.push(`<b>${rk(above)}位の${tLabel(above.t)}が上の理由</b>：${gWhyBetter(above,me)}`);
+  else li.push('<b>1位</b>：'+(L.length>1&&below?`2番手の${tLabel(below.t)}より上の理由は ${gWhyBetter(me,below)}`:'ほかに候補なし'));
+  if(above&&below)li.push(`<b>${rk(below)}位の${tLabel(below.t)}より上の理由</b>：${gWhyBetter(me,below)}`);
+  if(same.length)li.push(`${same.map(x=>tLabel(x.t)).join('・')}とは同じ評価（同順位）`);
+  const sh=x=>x.s===0?'聴牌':x.s+'向聴';
+  const rows=L.map((x,i)=>`<tr class="${x.t===t?'me':''}"><td>${rk(x)}</td><td style="--tw:17px">${tileHTML(x.t)}</td><td class="gnw">${sh(x)}<br>${x.cnt}枚</td><td class="gwhy">${gKeepInfo(0,c,x.t,P.hand).label}${i>0?`<small>↑ ${gWhyBetter(L[i-1],x)}</small>`:''}</td></tr>`).join('');
+  return `<div class="grw"><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul><details><summary>順位表と決め手をすべて見る</summary><table class="gtab"><tr><th>位</th><th>牌</th><th>切ると</th><th>牌の種類／1つ上との差</th></tr>${rows}</table></details></div>`;
 }
 // 牌効率のセオリー（仮選択した牌について）。順位（受け入れ枚数）と矛盾する説明は出さない
 function gTheoryEff(t){
@@ -4809,7 +4842,7 @@ function gSelHTML(id){
   const best=pre.list[0],sh=x=>x.s===0?'聴牌':x.s+'向聴';
   const rank=gRankOf(pre.list,me);
   let h='';
-  h+=`<p><b>牌効率</b><small>（${pre.route.name}）</small>：切ると<b>${sh(me)}</b>・受け入れ<b>${me.uke.length}種${me.cnt}枚</b></p><p class="gsub">総合順位：<b>${rank}位</b>／${pre.list.length}種類（受け入れ枚数が同じなら、セオリーの切り順で順位を付けています）</p>`;
+  h+=`<p><b>牌効率</b><small>（${pre.route.name}）</small>：切ると<b>${sh(me)}</b>・受け入れ<b>${me.uke.length}種${me.cnt}枚</b></p><p class="gsub">総合順位：<b>${rank}位</b>／${pre.list.length}種類（向聴数→受け入れ枚数→種類→セオリーの切り順で比べています）</p>`+gRankWhyHTML(t);
   h+=gUkeHTML(me.uke,gVisible(0),17)+'<p class="gsub">牌の下の数字は残り枚数（自分から見えていない枚数）</p>';
   if(me.s>best.s)h+=`<p class="gng">向聴数が戻ります（${sh(best)}→${sh(me)}）</p>`;
   else if(best.t!==t&&best.cnt>me.cnt)h+=`<p>最善は <b>${tLabel(best.t)}</b>（${sh(best)}・${best.uke.length}種${best.cnt}枚）。差は${best.cnt-me.cnt}枚${me.cnt>=best.cnt*0.85||best.cnt-me.cnt<=2?'で、ほぼ同じ':''}。</p>`;
