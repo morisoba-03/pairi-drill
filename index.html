@@ -578,7 +578,7 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .ghand-rv{display:flex;flex-wrap:wrap;gap:1px;margin-top:2px;padding-top:2px;border-top:1px dashed var(--line)}
 .gban{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);padding:6px 16px;border-radius:999px;font-weight:800;font-size:15px;pointer-events:none;white-space:nowrap;animation:gfade 1.8s forwards;z-index:2}
 @keyframes gfade{0%,75%{opacity:1}100%{opacity:0}}
-.ghand{flex:none;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding-top:22px;padding-bottom:13px;--hw:min(36px,calc((min(100vw,600px) - 26px) / var(--n)))}
+.ghand{flex:none;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding-top:18px;padding-bottom:13px;--hw:min(36px,calc((min(100vw,600px) - 26px) / var(--n)))}
 .ghand .gtile{--tw:var(--hw)}
 .gtile{position:relative;border:0;background:none;padding:0;margin:0;display:inline-flex;transition:transform .1s;color:inherit}
 .gfub{position:absolute;left:0;bottom:100%;margin-bottom:1px;width:calc(var(--tw) * var(--k) + (var(--k) - 1) * 1px);font-size:9.5px;line-height:13px;font-weight:800;text-align:center;white-space:nowrap;border-radius:4px;background:var(--good-bg);color:var(--good);pointer-events:none;overflow:hidden;z-index:1}
@@ -599,6 +599,11 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .gbtn.on{background:var(--sel);color:var(--sel-ink)}
 .ghint{font-size:13px;color:var(--muted);font-weight:700;text-align:center}
 .gtrow{flex:none;display:flex;gap:6px;align-items:flex-end}
+.gpw{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.gpw .gpanel{flex:1}.gpanel.hasf{padding-bottom:52px}
+.gfloat{position:absolute;left:6px;right:6px;bottom:6px;min-height:0;pointer-events:none}.gfloat .gab{pointer-events:auto;background:color-mix(in srgb,var(--surface) 85%,transparent);border-radius:999px;padding:4px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.gtrow .gdrw{padding:0 0 12px 6px}
+
 .gtabs{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr 1fr 40px}
 .gtbl.small .gopp{display:none}
 .gtbl.small .gopp.me{display:none}
@@ -4649,7 +4654,7 @@ function gActsHTML(){
     (GM.kanOpts||[]).forEach((o,i)=>b.push(`<button type="button" class="gbtn" data-gk="${i}">${o.k==='ankan'?'暗槓':'加槓'} ${tLabel(o.t)}</button>`));
     if(P.riichi||GM.rsel)b.push(`<span class="ghint">${P.riichi?'立直中：ツモ切りします':'立直する牌を選ぶ（聴牌が残る牌だけ）'}</span>`);
   }else if(gWaiter&&gWaiter.res)b.push(`<button type="button" class="gbtn go" data-ga="next">次へ ▶</button>`);
-  return b.length||GM._drawnBtn?`<div class="gacts"><div class="gab">${b.join('')}</div>${GM._drawnBtn||''}</div>`:'';
+  return b.length?`<div class="gacts gfloat"><div class="gab">${b.join('')}</div></div>`:'';
 }
 function gGradeHTML(ev){const g=GRADE[ev.grade];return `<span class="gg ${ev.grade}">${g[0]} ${g[1]}</span>`;}
 function gListHTML(list,mark,thr,V){V=V||gVisible(0);
@@ -5008,7 +5013,8 @@ function gPanelHTML(){
   const thr=GM.pre?GM.pre.thr:gThreats(0);
   const tabs=[['eval','評価'],['score','点数・符'],['danger','危険度'+(thr.length?' ●':'')]];
   const body=GM.review&&(GM.review.done||gTab==='eval')&&!(GM.sel!=null&&!GM.review.done)?gReviewHTML()+(GM.review.done?'':gEvalPanel()):GM.prompt&&GM.prompt.kind==='quiz'&&gTab!=='danger'?gQuizHTML():gTab==='score'?gScorePanel():gTab==='danger'?gDangerPanel():gEvalPanel();
-  return `<div class="gpanel">${body}</div><div class="gtrow"><div class="seg gtabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" data-gt="${k}" aria-pressed="${gTab===k}" class="${k==='danger'&&thr.length?'alert':''}">${l}</button>`).join('')}<button type="button" data-ga="big" aria-pressed="${gBig}" aria-label="${gBig?'卓を表示':'解説を大きく'}">${gBig?'卓':'⇕'}</button></div></div>`;
+  const acts=gActsHTML();
+  return `<div class="gpw"><div class="gpanel${acts?' hasf':''}">${body}</div>${acts}</div><div class="gtrow"><div class="seg gtabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" data-gt="${k}" aria-pressed="${gTab===k}" class="${k==='danger'&&thr.length?'alert':''}">${l}</button>`).join('')}<button type="button" data-ga="big" aria-pressed="${gBig}" aria-label="${gBig?'卓を表示':'解説を大きく'}">${gBig?'卓':'⇕'}</button></div>${GM._drawnBtn||''}</div>`;
 }
 function gBarHTML(){
   return `<div class="gbar"><button type="button" class="gb" data-ga="undo" ${gUndo.length>1||(GM.over&&gUndo.length)?'':'disabled'}>↶ 戻る</button><button type="button" class="gb" data-ga="speed">⏩ ${gset.speed==='tap'?'タップ':GSPD_L[gset.speed]}</button><button type="button" class="gb" data-ga="naki" aria-pressed="${gset.naki!==false}">${gset.naki!==false?'鳴きあり':'鳴きなし'}</button><button type="button" class="gb" data-ga="ai">🤖 AI</button><button type="button" class="gb" data-ga="new">${gArm?'もう一度':'↻ 新局'}</button><button type="button" class="gb" data-ga="help" aria-label="メニュー">≡</button></div>`;
@@ -5123,7 +5129,7 @@ function drawGame(){
     ${banner?`<div class="gban">${banner}</div>`:''}
   </div>
 <!--CTRL-->
-  ${(()=>{const hh=gHandHTML();return (over?`<div class="gover">${gOverHTML()}</div>`:gPanelHTML()+gActsHTML())+hh;})()}
+  ${(()=>{const hh=gHandHTML();return (over?`<div class="gover">${gOverHTML()}</div>`:gPanelHTML())+hh;})()}
   ${gBarHTML()}`);
   gBind();
 }
