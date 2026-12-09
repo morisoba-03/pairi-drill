@@ -574,7 +574,7 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .ghand-rv{display:flex;flex-wrap:wrap;gap:1px;margin-top:2px;padding-top:2px;border-top:1px dashed var(--line)}
 .gban{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);padding:6px 16px;border-radius:999px;font-weight:800;font-size:15px;pointer-events:none;white-space:nowrap;animation:gfade 1.8s forwards;z-index:2}
 @keyframes gfade{0%,75%{opacity:1}100%{opacity:0}}
-.ghand{flex:none;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding-top:22px;padding-bottom:2px;--hw:min(30px,calc((min(100vw,600px) - 26px) / var(--n)))}
+.ghand{flex:none;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding-top:22px;padding-bottom:13px;--hw:min(30px,calc((min(100vw,600px) - 26px) / var(--n)))}
 .ghand .gtile{--tw:var(--hw)}
 .gtile{position:relative;border:0;background:none;padding:0;margin:0;display:inline-flex;transition:transform .1s;color:inherit}
 .gfub{position:absolute;left:0;bottom:100%;margin-bottom:1px;width:calc(var(--tw) * var(--k) + (var(--k) - 1) * 1px);font-size:9.5px;line-height:13px;font-weight:800;text-align:center;white-space:nowrap;border-radius:4px;background:var(--good-bg);color:var(--good);pointer-events:none;overflow:hidden;z-index:1}
@@ -617,8 +617,12 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .dgb.rA,.dgb.rB{background:var(--good-bg);color:var(--good)}.dgb.rC{background:var(--warn-bg);color:var(--ink);border-color:var(--warn)}.dgb.rD,.dgb.rE{background:var(--bad-bg);color:var(--bad)}.dgb.rE{font-size:14px}
 .gwhy{font-size:11.5px}
 .gng{color:var(--bad);font-weight:700;font-style:normal}
-.gbar{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr 1fr 40px;gap:5px}
-.gb{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;min-height:38px;font-size:13px;font-weight:700;padding:0 2px}
+.gbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr) 34px;gap:4px}
+.gb{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;min-height:38px;font-size:12.5px;font-weight:700;padding:0 1px;white-space:nowrap}
+.gb[aria-pressed="false"]{color:var(--muted)}
+.grk{position:absolute;left:0;right:0;top:100%;font-size:10px;line-height:12px;font-weight:800;text-align:center;color:var(--muted);pointer-events:none}
+.grk.r1{color:var(--good)}
+.gfub{min-width:max-content}
 .gb[disabled]{opacity:.45}
 .gover{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
 .gres{font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -4209,8 +4213,9 @@ const gSnap=()=>{gUndo.push(JSON.stringify(GM));if(gUndo.length>60)gUndo.shift()
 function gSleep(ms,force){
   const tok=gTok;
   return new Promise(res=>{
-    if(gset.speed==='tap'||force==='tap'){gWaiter={res:()=>res(tok===gTok)};drawGame();return;}
-    gWaiter={t:setTimeout(()=>{gWaiter=null;res(tok===gTok);},ms||GSPD[gset.speed])};
+    // タップで進む：自分が切った直後の1回だけタップを待ち、あとは次の自分の判断まで自動で進む
+    if(gset.speed==='tap'&&!ms&&GM&&GM.tapNext){GM.tapNext=false;gWaiter={res:()=>res(tok===gTok)};drawGame();return;}
+    gWaiter={t:setTimeout(()=>{gWaiter=null;res(tok===gTok);},ms||(gset.speed==='tap'?GSPD.fast:GSPD[gset.speed]))};
   });
 }
 function gNextTap(){if(gWaiter&&gWaiter.res){const r=gWaiter.res;gWaiter=null;r();}}
@@ -4231,7 +4236,7 @@ async function gLoop(){
     if(a.type==='kan'){gDoKan(p,a.o);GM.banner=`${SEATN[p]} カン`;continue;}
     if(a.riichi)GM.banner=`${SEATN[p]} 立直！`;
     gDiscard(p,a.id,a.riichi);GM.phase='after';
-    if(a.riichi){drawGame();if(!(await gSleep(1600,gset.speed==='tap'?'tap':null)))return;}
+    if(a.riichi){drawGame();if(!(await gSleep(1300)))return;}
   }
 }
 function cpuDiscardOnly(p){ // 鳴いた直後：喰い替えにならない最良の打牌
@@ -4263,7 +4268,7 @@ async function gAfterDiscard(p,op={}){
   // 立直成立
   if(P.ippatsuPending){P.ippatsuPending=false;P.ippatsu=true;GM.scores[p]-=1000;GM.kyotaku++;}
   // 鳴き：自分（ポン・カン・チー）
-  if(p!==0&&!op.noCall0){const opts=gCallOpts(0,p,id);if(opts.length){GM.prompt={kind:'call',p,id,opts,adv:gCallAdvice(0,p,id,opts)};gSnap();drawGame();return true;}}
+  if(p!==0&&!op.noCall0&&gset.naki!==false){const opts=gCallOpts(0,p,id);if(opts.length){GM.prompt={kind:'call',p,id,opts,adv:gCallAdvice(0,p,id,opts)};gSnap();drawGame();return true;}}
   return gCpuCalls(p,id);
 }
 function gCpuCalls(p,id){
@@ -4391,7 +4396,7 @@ function gUserDiscard(id,riichi,auto){
     }
   }
   const ev={turn:P.river.length+1,t,red:isRedId(id),grade,gtext,best,me,list:pre.list.slice(0,6),pf:pre.pf,thr:pre.thr,riichi};
-  if(!auto){GM.evals.push(ev);GM.lastEval=ev;gTab='eval';}GM.showHint=false;
+  if(!auto){GM.evals.push(ev);GM.lastEval=ev;gTab='eval';GM.tapNext=true;}GM.showHint=false;
   GM.prompt=null;gDiscard(0,id,riichi);GM.pre=null;
   if(riichi)GM.banner='立直！';
   drawGame();
@@ -4480,10 +4485,12 @@ function gCenterHTML(){
 }
 // 手牌の上に出す符のラベル（暗刻・役牌の対子）。キーは各まとまりの先頭の牌id
 function gHandFu(list){
-  const o={},seen={};
-  list.forEach((id,i)=>{const t=kd(id);if(seen[t])return;seen[t]=1;const n=list.filter(x=>kd(x)===t).length;
-    if(n>=3){const v=isYao(t)?8:4;o[id]={k:n,t:`暗刻${v}符`};}
-    else if(n===2){const r=(t===GM.bakaze?1:0)+(t===gWind(0)?1:0)+(t>=31?1:0);if(r){const v=r>=2?rules.renpu:2;o[id]={k:2,t:`頭${v}符`};}}});
+  const o={},seen={},all=GM.P[0].hand,drawn=GM.drawn;
+  const put=(id,k,t)=>{if(o[id])o[id].t+='・'+t;else o[id]={k,t};};
+  list.concat(all.includes(drawn)&&!list.includes(drawn)?[drawn]:[]).forEach(id=>{const t=kd(id);if(seen[t])return;seen[t]=1;
+    const n=all.filter(x=>kd(x)===t).length,k=list.filter(x=>kd(x)===t).length||1;
+    if(n>=3){const v=isYao(t)?8:4;put(id,k,`暗刻${v}符`);}
+    else if(n===2){const r=(t===GM.bakaze?1:0)+(t===gWind(0)?1:0)+(t>=31?1:0);if(r){const v=r>=2?rules.renpu:2;put(id,k,`頭${v}符`);}}});
   return o;
 }
 function gMeldFu(m){const y=isYao(m.t);if(m.k==='chi')return '';const v=m.k==='pon'?(y?4:2):m.k==='ankan'?(y?32:16):(y?16:8);
@@ -4493,8 +4500,9 @@ function gHandHTML(){
   const pre=GM.pre;const rsel=GM.rsel;
   const list=P.hand.filter(id=>id!==drawn||!myTurn||GM.phase!=='act').sort((a,b)=>a-b);
   const fub=gHandFu(list);
+  const rk={};if(myTurn&&pre&&!P.riichi){const L=pre.list;L.forEach(x=>{rk[x.t]=1+L.filter(y=>y.s<x.s||(y.s===x.s&&y.cnt>x.cnt)).length;});}
   const okT=id=>{if(!myTurn)return false;const t=kd(id);if(pre&&pre.ban.includes(t))return false;if(rsel){const x=pre.list.find(y=>y.t===t);return x&&x.s===0;}return !P.riichi||id===drawn;};
-  const btn=(id,extra='')=>{const ok=okT(id),b=fub[id];return `<button type="button" class="gtile ${GM.sel===id?'sel':''} ${myTurn&&!ok?'x':''} ${extra}" data-id="${id}" ${ok?'':'disabled'} aria-label="${tLabel(kd(id))}${isRedId(id)?'（赤）':''}">${b?`<span class="gfub" style="--k:${b.k}">${b.t}</span>`:''}${gT(id)}</button>`;};
+  const btn=(id,extra='')=>{const ok=okT(id),b=fub[id];return `<button type="button" class="gtile ${GM.sel===id?'sel':''} ${myTurn&&!ok?'x':''} ${extra}" data-id="${id}" ${ok?'':'disabled'} aria-label="${tLabel(kd(id))}${isRedId(id)?'（赤）':''}">${b?`<span class="gfub" style="--k:${b.k}">${b.t}</span>`:''}${gT(id)}${rk[kd(id)]?`<span class="grk${rk[kd(id)]===1?' r1':''}">${rk[kd(id)]}</span>`:''}</button>`;};
   const n=P.hand.length+(P.melds.length?P.melds.reduce((a,m)=>a+m.ids.length,0)*0.72+0.6:0)+0.6;
   return `<div class="ghand" style="--n:${Math.max(n,14.6)}">${list.map(id=>btn(id)).join('')}${myTurn&&GM.phase==='act'&&drawn!=null&&P.hand.includes(drawn)?`<span class="gsp"></span>${btn(drawn,'drawn')}`:''}${P.melds.length?`<span class="gsp"></span><span class="gmy">${gMeldHTML(P,true)}</span>`:''}</div>`;
 }
@@ -4598,10 +4606,10 @@ function gPanelHTML(){
   const thr=GM.pre?GM.pre.thr:gThreats(0);
   const tabs=[['eval','評価'],['score','点数・符'],['danger','危険度'+(thr.length?' ●':'')]];
   const body=gTab==='score'?gScorePanel():gTab==='danger'?gDangerPanel():gEvalPanel();
-  return `<div class="seg gtabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" data-gt="${k}" aria-pressed="${gTab===k}" class="${k==='danger'&&thr.length?'alert':''}">${l}</button>`).join('')}<button type="button" data-ga="big" aria-pressed="${gBig}" aria-label="${gBig?'卓を表示':'解説を大きく'}">${gBig?'卓':'⇕'}</button></div><div class="gpanel">${body}</div>`;
+  return `<div class="gpanel">${body}</div><div class="seg gtabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" data-gt="${k}" aria-pressed="${gTab===k}" class="${k==='danger'&&thr.length?'alert':''}">${l}</button>`).join('')}<button type="button" data-ga="big" aria-pressed="${gBig}" aria-label="${gBig?'卓を表示':'解説を大きく'}">${gBig?'卓':'⇕'}</button></div>`;
 }
 function gBarHTML(){
-  return `<div class="gbar"><button type="button" class="gb" data-ga="undo" ${gUndo.length>1||(GM.over&&gUndo.length)?'':'disabled'}>↶ 戻る</button><button type="button" class="gb" data-ga="speed">⏩ ${GSPD_L[gset.speed]}</button><button type="button" class="gb" data-ga="ai">🤖 AI</button><button type="button" class="gb" data-ga="new">${gArm?'もう一度で新局':'↻ 新しい局'}</button><button type="button" class="gb" data-ga="help" aria-label="使い方">？</button></div>`;
+  return `<div class="gbar"><button type="button" class="gb" data-ga="undo" ${gUndo.length>1||(GM.over&&gUndo.length)?'':'disabled'}>↶ 戻る</button><button type="button" class="gb" data-ga="speed">⏩ ${gset.speed==='tap'?'タップ':GSPD_L[gset.speed]}</button><button type="button" class="gb" data-ga="naki" aria-pressed="${gset.naki!==false}">${gset.naki!==false?'鳴きあり':'鳴きなし'}</button><button type="button" class="gb" data-ga="ai">🤖 AI</button><button type="button" class="gb" data-ga="new">${gArm?'もう一度':'↻ 新局'}</button><button type="button" class="gb" data-ga="help" aria-label="使い方">？</button></div>`;
 }
 // ---- 局の終わりの画面 ----
 function gOverHTML(){
@@ -4684,6 +4692,7 @@ function gBind(){
     else if(a==='hint'){GM.showHint=true;drawGame();}
     else if(a==='big'){gBig=!gBig;drawGame();}
     else if(a==='help')gHelp();
+    else if(a==='naki'){gset.naki=gset.naki===false;saveGset();GM.banner=gset.naki?'鳴きあり：鳴ける牌が出たら確認します':'鳴きなし：自分の鳴きの確認を出しません';drawGame();}
     else if(a==='next')gNextTap();
     else if(a==='undo')gUndoStep();
     else if(a==='speed'){const k=Object.keys(GSPD_L);gset.speed=k[(k.indexOf(gset.speed)+1)%k.length];saveGset();if(gWaiter&&gWaiter.res&&gset.speed!=='tap')gNextTap();drawGame();}
@@ -4727,9 +4736,9 @@ function gHelp(){openSheet(`<h2>実戦モードの使い方</h2><ul class="guide
 <li>切るたびに<b>評価</b>（◎最善・○ほぼ同じ・△もう一歩・×悪手）と、受け入れ「何種何枚」の比較が出ます</li>
 <li><b>点数・符</b>：符の材料（刻子・待ちなど）と、聴牌したら待ちごとの点数表（ダマ／立直 × ロン／ツモ）</li>
 <li><b>危険度</b>：立直や聴牌気配（2副露・役牌やドラのポン・染め手・終盤）の相手がいると、自分の牌の安全度A〜Eと根拠、押し引きの目安を表示</li>
-<li>鳴ける牌が出ると、鳴くべきかの助言（★）が出ます</li>
+<li>鳴ける牌が出ると、鳴くべきかの助言（★）が出ます。手牌の下の小さな数字は、牌効率で見た「切る順位」です（1が最善）</li>
 <li>アガったら<b>すぐに点数を申告</b>（立直なら先に裏ドラをめくる）。CPUがアガったら、その申告が正しいか<b>検算</b>します</li>
-<li><b>↶ 戻る</b>で1つ前の判断に戻ってやり直せます。<b>⏩</b>でCPUの速さ（ゆっくり／ふつう／速い／タップで進む）を切り替え</li>
+<li><b>↶ 戻る</b>で1つ前の判断に戻ってやり直せます。<b>⏩</b>でCPUの速さ（ゆっくり／ふつう／速い／タップ）を切り替え。「タップ」は自分が切ったあと1回タップすると、次に自分の番か鳴きの確認が来るまで自動で進みます。<b>鳴きあり／なし</b>で、鳴ける牌が出たときの確認を出すかどうかを切り替え</li>
 <li><b>⇕</b>で卓を隠して解説を大きく表示。<b>🤖 AI</b>はClaude版でだけ使えます</li></ul>
 <p class="gsub">ルール：東1局のみ・喰いタンあり・赤ドラ各1枚。槍槓・ダブロン・途中流局はありません。</p><button class="primary" type="button" id="cls">はじめる</button>`,()=>$('#cls').onclick=closeSheet);}
 function newGame(){if(!LS.get('gHelp',false)){LS.set('gHelp',true);gHelp();}if(!GM)gStart();else{drawGame();if(GM.over)return;if(!GM.prompt)gLoop();else if(gAutoCutOK())gAutoCut();}}
