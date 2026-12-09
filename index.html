@@ -410,7 +410,7 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .facts{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px;font-size:13px}
 .memo{display:flex;flex-direction:column;gap:8px}
 .mbox{background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
-.mbox .mt{font-size:13px;color:var(--felt)}
+.mbox .mt{font-size:13px;color:var(--good)}
 .mbox ul{margin:0;padding-left:1.2em;font-size:13px;display:flex;flex-direction:column;gap:3px}
 .qrow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .qrow.w2{grid-template-columns:repeat(2,1fr)}
@@ -630,6 +630,10 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .gfu{background:var(--bg);border-radius:8px;padding:4px 8px}
 .gprep{margin-top:6px}
 .gthr{display:flex;flex-direction:column;gap:2px}
+.gcalc{margin-bottom:6px}.gcalc button{font-size:12px;padding:4px 6px;min-height:32px}
+.gsbc{display:block;font-size:10px;color:var(--muted);line-height:1.25}
+.gsbx{display:flex;flex-direction:column;gap:12px}.gsbx .proc{margin:0;padding-left:20px}
+.gdet{margin-top:8px}.gdet summary{font-weight:700;cursor:pointer;padding:6px 0}
 .gu{display:inline-flex;flex-direction:column;align-items:center}.gu small{font-size:9.5px;line-height:1.1;color:var(--muted);font-weight:700}
 .gok,.gok2{display:block;font-style:normal;font-size:10.5px;font-weight:800;border-radius:4px;padding:0 3px;margin-top:1px;width:max-content}.gok{background:var(--good-bg);color:var(--good)}.gok2{background:var(--warn-bg);color:var(--ink)}
 .gcond{color:var(--bad)}
@@ -4598,14 +4602,19 @@ function gScorePanel(){
   const c=gCounts(P.hand),k=P.melds.length;
   let s=myTurn?(GM.pre?GM.pre.list[0].s:gShanten(c,k)):gShanten(c,k);
   h+=`<p><b>${s===0?'聴牌':s<0?'和了形':s+'向聴'}</b>${myTurn?'（1枚切った後の最善）':''}</p>`;
-  h+=`<div class="gfu"><b>符のメモ</b><ul>${memo.lines.map(l=>`<li>${l}</li>`).join('')||'<li>刻子・役牌の対子などの符の材料はまだありません</li>'}<li>${memo.base}</li></ul></div>`;
+  h=`<div class="seg c2 gcalc" role="group" aria-label="計算の方式"><button type="button" data-gcalc="normal" aria-pressed="${gset.calc!=='shibu'}">通常（符を足す）</button><button type="button" data-gcalc="shibu" aria-pressed="${gset.calc==='shibu'}">渋川式（表と段階）</button></div>`+h;
+  if(gset.calc==='shibu'){const mz=memo.menzen;
+    h+=`<div class="gfu"><b>渋川式メモ</b><ul><li>表：${mz?'ロンなら<b>門前ロン（40符の表）</b>、ツモなら<b>ツモ（30符の表）</b>。平和なら平和の表、七対子なら25符の表':'鳴いているので、ロンでもツモでも<b>30符の表</b>'}</li>
+      <li>手牌の符（段階の材料）：${memo.lines.length?memo.lines.map(l=>l.replace(/（[^）]*）/,'')).join('、')+`　計${memo.add}符`:'まだなし（0符）'}</li>
+      <li>これに待ち（嵌張・辺張・単騎 2符）とツモ（2符）を足して、<b>12符以上で1段階・22符以上で2段階</b>上げる</li></ul></div>`;}
+  else h+=`<div class="gfu"><b>符のメモ</b><ul>${memo.lines.map(l=>`<li>${l}</li>`).join('')||'<li>刻子・役牌の対子などの符の材料はまだありません</li>'}<li>${memo.base}</li></ul></div>`;
   // 聴牌の準備表
   let tb=null,disc=null;
   if(myTurn&&GM.pre){const tp=GM.pre.list.filter(x=>x.s===0);if(tp.length){disc=tp[0].t;tb=gTenpaiTable(0,disc);}}
   else if(!myTurn&&s===0&&P.hand.length%3===1)tb=gTenpaiTable(0,null);
   if(tb&&tb.rows.length){
     const showR=tb.rows.some(r=>r.rRon);
-    const cell=(r,ts)=>r?`<b>${r.pay.text}</b><small>${r.han}翻${r.han<5?r.fu+'符':''}</small>${gOrasuMark(r,ts)}`:'<span class="gng">役なし</span>';
+    const sbm=gset.calc==='shibu';const cell=(r,ts)=>r?`<b>${r.pay.text}</b><small>${r.han}翻${sbm?'':r.han<5?r.fu+'符':''}</small>${sbm?gShibuCell(r,ts,P.melds.every(m=>m.k==='ankan')):''}${gOrasuMark(r,ts)}`:'<span class="gng">役なし</span>';
     h+=`<div class="gprep"><b>${disc!=null?`${tLabel(disc)}を切ると聴牌。`:''}アガったら何点？</b>${tb.furi?'<em class="gng">フリテン（ロン不可）</em>':''}<table class="gtab"><tr><th>待ち</th><th>${P.riichi?'ロン':'ダマ ロン'}</th><th>${P.riichi?'ツモ':'ダマ ツモ'}</th>${showR?'<th>立直 ロン</th><th>立直 ツモ</th>':''}</tr>${tb.rows.map(r=>`<tr><td style="--tw:20px">${tileHTML(r.w)}<small>残${r.rem}</small></td><td>${cell(r.ron,false)}</td><td>${cell(r.tsumo,true)}</td>${showR?`<td>${cell(r.rRon,false)}</td><td>${cell(r.rTsumo,true)}</td>`:''}</tr>`).join('')}</table><p class="gsub">裏ドラ・一発・赤5でのアガリは含みません。1枚乗るごとに＋1翻。</p></div>`;
   }else if(s===1){
     const e=gOneShantenEst(myTurn&&GM.pre?GM.pre.list[0].t:null);
@@ -4643,12 +4652,12 @@ function gOverHTML(){
   const winner=SEATN[o.p],r=o.r;
   if(o.p===0){
     if(o.stage==='ura')return `<div class="gres"><b>${o.tsumo?'ツモ！':`${SEATN[o.from]}からロン！`}</b> ${gT(o.id,{cls:'mini'})}</div><p class="gsub">立直しているので、申告の前に裏ドラをめくります。</p><button type="button" class="primary" data-ga="flip">裏ドラをめくる</button>`;
-    if(o.stage==='decl'&&(o.step==='fu'||o.step==='han'))return gStepHTML(o);
+    if(o.stage==='decl'&&['fu','han','ag','st'].includes(o.step))return gStepHTML(o);
     if(o.stage==='decl'){
       if(!o.st)o.st={s:''};
       const ao={opts:o.opts||(o.opts=gDeclOpts(o)),sel:null,correct:r.pay.text,done:false,dealer:o.ctx.dealer,tsumo:o.tsumo,honba:0,none:false,cls:'c3 tp',st:o.st};
       GM._ao=ao;
-      return `<div class="gres"><b>${o.tsumo?'ツモ！':`${SEATN[o.from]}からロン！`}</b> ${gT(o.id,{cls:'mini'})}　<b>${o.stepRes?'③ ':''}何点？</b>${o.stepRes?'':'すぐに申告しよう'}<span class="hbtns">${ansModeBtn()}</span></div>${gStepRes(o)}${ansIn==='input'?`<p class="gsub">入力：${inputDraft({st:o.st,tsumo:o.tsumo,dealer:o.ctx.dealer})}${o.tsumo&&!o.ctx.dealer?'（子・親）':''}</p>`:''}${ansPadHTML(ao)}`;
+      return `<div class="gres"><b>${o.tsumo?'ツモ！':`${SEATN[o.from]}からロン！`}</b> ${gT(o.id,{cls:'mini'})}　<b>${o.stepRes?(o.sb?'④ ':'③ '):''}何点？</b>${o.stepRes?'':'すぐに申告しよう'}<span class="hbtns">${ansModeBtn()}</span></div>${gStepRes(o)}${ansIn==='input'?`<p class="gsub">入力：${inputDraft({st:o.st,tsumo:o.tsumo,dealer:o.ctx.dealer})}${o.tsumo&&!o.ctx.dealer?'（子・親）':''}</p>`:''}${ansPadHTML(ao)}`;
     }
   }else if(o.stage==='check'){
     return `<div class="gres"><b>${winner} ${o.tsumo?'ツモ':`ロン（${SEATN[o.from]}から）`}</b> ${gT(o.id,{cls:'mini'})}</div><p>${winner}の申告：<b class="big">${o.decl}</b>　この申告は正しい？</p><div class="pad c2"><button type="button" class="key" data-gchk="1">正しい</button><button type="button" class="key" data-gchk="0">間違っている</button></div>`;
@@ -4663,6 +4672,8 @@ function gOverHTML(){
   return h;
 }
 function gStepRes(o){const s=o.stepRes,r=o.r;if(!s)return '';const f=(a,b,u)=>a===b?`<span class="okc">○ ${b}${u}</span>`:`<span class="ngc">× ${a}${u}</span>→${b}${u}`;
+  if(o.sb){const L=v=>(SB_AG.find(x=>x[0]===v)||[,''])[1],S=v=>v==='x'?'不要':v+'段階',sb=o.sb;
+    return `<p class="gsub">① 表 ${s.ag===sb.g?`<span class="okc">○ ${L(sb.g)}</span>`:`<span class="ngc">× ${L(s.ag)}</span>→${L(sb.g)}`}${s.han!=null?`　② 翻 ${f(s.han,Math.min(r.han,13),'翻')}`:''}${s.st!=null?`　③ ${s.st===sb.steps?`<span class="okc">○ ${S(sb.steps)}</span>`:`<span class="ngc">× ${S(s.st)}</span>→${S(sb.steps)}`}`:''}</p>`;}
   return `<p class="gsub">① 符 ${f(s.fu,r.fu,'符')}${s.han!=null?`　② 翻 ${f(s.han,Math.min(r.han,13),'翻')}`:''}</p>`;}
 function gDeclOpts(o){const r=o.r;const ds=scoreDistractors(o.ctx,r,rules).filter(x=>x!==r.pay.text);return shuffle(ds).slice(0,5).concat([r.pay.text]).sort((a,b)=>payVal(a)-payVal(b));}
 function gDealInHTML(){const ev=GM.dealt.eval;if(!ev||ev.t!==kd(GM.dealt.id))return '<p class="gsub">放銃しました。</p>';
@@ -4677,11 +4688,22 @@ function gSummaryHTML(){
     ${gStatLine()}<div class="gmrow"><button type="button" class="ghost" data-ga="stats">📊 成績と苦手</button><button type="button" class="primary" data-ga="new">次の局へ</button></div>`;
 }
 function gStatLine(){const s=gstat;return `<p class="gsub">通算 ${s.hands}局・アガリ${s.wins}回・放銃${s.deal}回${s.declN?`・点数申告 ${s.declOk}/${s.declN}正解`:''}${s.chkN?`・検算 ${s.chkOk}/${s.chkN}正解`:''}</p>`;}
+function gShibuDetail(ctx,r){
+  const i=gShibuInfo(ctx,r),p=i.p,ctx2={...ctx};
+  const dn=(ctx._dr||0)-(ctx._ak||0),dx=[dn?`ドラ ${dn}`:'',ctx._ak?`赤 ${ctx._ak}`:'',ctx._ur?`裏 ${ctx._ur}`:''].filter(Boolean);
+  const yaku=r.yaku.map(y=>`${y.name} ${y.han}`).concat(dx).join('＋');
+  let s3;if(i.steps==='x')s3=['pin','chi'].includes(i.g)?`${SB_PAT[p].n}は符が固定（段階は不要）`:`${r.han}翻なので段階は不要`;
+  else{const x=sbFuX(r).reduce((a,f)=>a+f[1],0);s3=`手牌の符 ${x}符 → ${i.steps}段階 → ${r.fu}符${i.steps>0&&r.fu<=60?`（${sbsBorrow(r.fu,ctx.tsumo)}）`:''}`;}
+  const tbl=r.han<=4&&(i.steps===0||i.steps==='x')?sbTable(sbFam(p),ctx.dealer,{p,h:r.han}):r.han<=4?`<p class="sub">${r.fu}符の表（${ctx.dealer?'親':'子'}・${ctx.tsumo?'ツモ':'ロン'}）</p>${quickRow(r.fu,ctx.dealer,ctx.tsumo,r.han)}`:sbTable(['mR','mT'],ctx.dealer,{p:ctx.tsumo?'mT':'mR',h:r.han});
+  const ex=i.steps!=='x'?sbStepsExplain({ctx:ctx2,r,p}).replace(/<p><button type="button" class="backstep"[\s\S]*?<\/p>/,''):'';
+  return `<div class="gsbx"><div><h3>渋川式の手順</h3><ol class="proc"><li>アガリ方：<b>${SB_PAT[p].n}</b> → ${p.startsWith('chi')?'25符':p==='pinT'?'20符':SB_PAT[p].fu+'符'}の表</li><li>翻数：${yaku} ＝ <b>${r.han}翻</b></li><li>段階：${s3}</li><li>表を引く：<b>${r.pay.text}</b></li></ol></div><div><h3>見る表</h3>${tbl}</div>${ex}<div><h3>手の分け方</h3><div class="split">${sbSplit(r,ctx.win)}</div></div></div>`;
+}
 function gOpenDetail(){
   const o=GM.over,r=o.r;const save=Q;
   const dn=o.ctx._dr-o.ctx._ak;const dl=[dn?`ドラ${dn}`:'',o.ctx._ak?`赤${o.ctx._ak}`:'',o.ctx._ur?`裏${o.ctx._ur}`:''].filter(Boolean).join('・');
   let body;Q={ctx:o.ctx,r,h:r.han,f:r.fu,p:r.pay.text,doraLabel:dl};
   try{body=r.yakuman?'<p>役満です。</p>':scoreBody().replace(/<div class="marks">[\s\S]*?<\/div>/,'');}finally{Q=save;}
+  if(gset.calc==='shibu'&&!r.yakuman)body=gShibuDetail(o.ctx,r)+'<details class="gdet"><summary>通常の符計算で見る</summary>'+body+'</details>';
   openSheet(`<h2>${SEATN[o.p]}のアガリ</h2>${body}<button class="primary" type="button" id="cls">閉じる</button>`,()=>$('#cls').onclick=closeSheet);
 }
 function drawGame(){
@@ -4706,9 +4728,12 @@ function gBind(){
   root.querySelectorAll('.gtile:not([disabled])').forEach(b=>b.onclick=()=>{const id=+b.dataset.id;
     if(GM.sel===id){GM.sel=null;const r=!!GM.rsel;GM.rsel=false;gUserDiscard(id,r);return;}GM.sel=id;gTab='eval';drawGame();});
   root.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{gTab=b.dataset.gt;drawGame();});
+  root.querySelectorAll('[data-gcalc]').forEach(b=>b.onclick=()=>{gset.calc=b.dataset.gcalc;saveGset();drawGame();});
   root.querySelectorAll('[data-gq]').forEach(b=>b.onclick=()=>{const q=GM.quizzes[GM.prompt.qi],t=+b.dataset.gq,i=q.picks.indexOf(t);if(i<0)q.picks.push(t);else q.picks.splice(i,1);q.picks.sort((a,c)=>a-c);drawGame();});
   root.querySelectorAll('[data-gfu]').forEach(b=>b.onclick=()=>{const o=GM.over,v=+b.dataset.gfu;o.stepRes={fu:v};gstat.fuN++;if(v===o.r.fu)gstat.fuOk++;saveGstat();o.step='han';drawGame();});
-  root.querySelectorAll('[data-ghan]').forEach(b=>b.onclick=()=>{const o=GM.over,v=+b.dataset.ghan;o.stepRes.han=v;gstat.hanN++;if(v===Math.min(o.r.han,13))gstat.hanOk++;saveGstat();o.step='pts';drawGame();});
+  root.querySelectorAll('[data-ghan]').forEach(b=>b.onclick=()=>{const o=GM.over,v=+b.dataset.ghan;o.stepRes.han=v;gstat.hanN++;if(v===Math.min(o.r.han,13))gstat.hanOk++;saveGstat();o.step=o.sb?'st':'pts';drawGame();});
+  root.querySelectorAll('[data-gag]').forEach(b=>b.onclick=()=>{const o=GM.over,v=b.dataset.gag;o.stepRes={ag:v};gstat.agN=(gstat.agN||0)+1;if(v===o.sb.g)gstat.agOk=(gstat.agOk||0)+1;saveGstat();o.step='han';drawGame();});
+  root.querySelectorAll('[data-gst]').forEach(b=>b.onclick=()=>{const o=GM.over,v=b.dataset.gst==='x'?'x':+b.dataset.gst;o.stepRes.st=v;gstat.stN=(gstat.stN||0)+1;if(v===o.sb.steps)gstat.stOk=(gstat.stOk||0)+1;saveGstat();o.step='pts';drawGame();});
   root.querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>gUserCall(+b.dataset.gc));
   root.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>gUserKan(+b.dataset.gk));
   root.querySelectorAll('[data-gchk]').forEach(b=>b.onclick=()=>{const o=GM.over;o.chk=b.dataset.gchk==='1';const ok=o.chk===!o.declWrong;gstat.chkN++;if(ok)gstat.chkOk++;saveGstat();o.stage='done';drawGame();});
@@ -4738,7 +4763,14 @@ function gBind(){
     bindAnsPad(GM._ao,v=>{const o=GM.over;o.ans=v;o.sec=((performance.now()-o.t0)/1000).toFixed(1);o.stage='done';gstat.declN++;if(v===o.r.pay.text)gstat.declOk++;saveGstat();drawGame();},drawGame);
   }
 }
-function gDeclStart(){const o=GM.over;o.stage='decl';o.t0=performance.now();o.step=gset.stage!==false&&!o.r.yakuman?'fu':'pts';}
+function gDeclStart(){const o=GM.over;o.stage='decl';o.t0=performance.now();o.sb=null;
+  if(gset.calc==='shibu'&&!o.r.yakuman)o.sb=gShibuInfo(o.ctx,o.r);
+  o.step=gset.stage!==false&&!o.r.yakuman?(o.sb?'ag':'fu'):'pts';}
+// 渋川式で見たときの「表・段階」
+function gShibuInfo(ctx,r){const p=sbPatOf(ctx,r),g=sbGroup(p),need=!['pin','chi'].includes(g)&&r.han<=sbMaxStepHan();
+  return{p,g,steps:need?Math.min(3,Math.max(0,(r.fu-SB_PAT[p].fu)/10)):'x'};}
+function gShibuCell(r,tsumo,menzen){if(!r||r.yakuman)return '';const ctx={tsumo};const i=gShibuInfo(ctx,{...r,menzen:r.menzen!=null?r.menzen:menzen});
+  return `<small class="gsbc">${SB_PAT[i.p].n}${SB_PAT[i.p].tbl?'（'+SB_PAT[i.p].tbl+'表）':''}${i.steps==='x'?'':'・'+i.steps+'段階'}</small>`;}
 function gStart(){gNew();gApplyTheme();GM.quizzes=[];GM.banner=`${GM.theme!=='free'?'テーマ「'+GTHEME[GM.theme][0]+'」・':''}${KAZE[gWind(0)-27]}家${GM.dealer===0?'（親）':''}からスタート`;drawGame();gLoop();}
 // ---- AIに詳しく聞く ----
 function gAIContext(){
@@ -4894,12 +4926,13 @@ function gQuizEnd(){
 // ---- 段階申告（符→翻→点数） ----
 const GFU=[20,25,30,40,50,60,70,80,90,100,110];
 function gStepHTML(o){
-  const r=o.r,st=o.step;
-  const head=`<div class="gres"><b>${o.tsumo?'ツモ！':`${SEATN[o.from]}からロン！`}</b> ${gT(o.id,{cls:'mini'})}　<span class="gsub">${st==='fu'?'① 何符？':'② 何翻？（ドラ・赤・裏も含む）'}</span></div>`;
-  const done=o.stepRes||{};
-  const prev=done.fu!=null?`<p class="gsub">① 符：${done.fu===r.fu?`<span class="okc">○ ${r.fu}符</span>`:`<span class="ngc">× ${done.fu}符</span> → 正解 ${r.fu}符`}</p>`:'';
+  const r=o.r,st=o.step,sb=o.sb;
+  const Q1={fu:'① 何符？',han:(sb?'②':'②')+' 何翻？（ドラ・赤・裏も含む）',ag:'① どの表？（アガリ方）',st:'③ 何段階上がる？（手牌の符：12符で1・22符で2）'}[st];
+  const head=`<div class="gres"><b>${o.tsumo?'ツモ！':`${SEATN[o.from]}からロン！`}</b> ${gT(o.id,{cls:'mini'})}　<span class="gsub">${Q1}</span></div>`+gStepRes(o);
   if(st==='fu')return head+`<div class="pad c4">${GFU.map(f=>`<button type="button" class="key" data-gfu="${f}">${f}符</button>`).join('')}</div>`;
-  return head+prev+`<div class="pad c4">${range(1,13).map(h=>`<button type="button" class="key" data-ghan="${h}">${h}翻</button>`).join('')}<button type="button" class="key" data-ghan="13">13翻〜</button></div>`;
+  if(st==='ag')return head+`<div class="pad c3">${SB_AG.map(([v,l])=>`<button type="button" class="key" data-gag="${v}">${l}</button>`).join('')}</div>`;
+  if(st==='st')return head+`<div class="pad c4">${[0,1,2,3].map(n=>`<button type="button" class="key" data-gst="${n}">${n===3?'3〜':n}段階</button>`).join('')}</div><div class="pad c2" style="margin-top:6px"><button type="button" class="key" data-gst="x">不要<small>平和・七対子・${sbMaxStepHan()+1}翻以上</small></button></div>`;
+  return head+`<div class="pad c4">${range(1,13).map(h=>`<button type="button" class="key" data-ghan="${h}">${h}翻</button>`).join('')}<button type="button" class="key" data-ghan="13">13翻〜</button></div>`;
 }
 // ---- 成績と苦手 ----
 function gStatsSheet(){
@@ -4911,6 +4944,8 @@ function gStatsSheet(){
     ['call','鳴き判断（助言と同じ判断）',pc(s.callOk,s.callN),s.callN,null,null],
     ['quiz','立直の待ち当て（完全正解）',pc(s.quizOk,s.quizN),s.quizN,'read','相手の待ち'],
     ['fu','符（段階申告）',pc(s.fuOk,s.fuN),s.fuN,'score','点数計算'],
+    ['ag','渋川式：表（アガリ方）',pc(s.agOk||0,s.agN||0),s.agN||0,'score','点数計算'],
+    ['st','渋川式：段階',pc(s.stOk||0,s.stN||0),s.stN||0,'score','点数計算'],
     ['han','翻（段階申告）',pc(s.hanOk,s.hanN),s.hanN,'score','点数計算'],
     ['decl','点数の申告',pc(s.declOk,s.declN),s.declN,'score','点数計算'],
     ['chk','CPUの申告の検算',pc(s.chkOk,s.chkN),s.chkN,'score','点数計算'],
@@ -4933,11 +4968,13 @@ function gMenu(){
   const tog=(k,l,d)=>`<label class="gsw"><input type="checkbox" data-gs="${k}" ${gset[k]!==false?'checked':''}><span><b>${l}</b><small>${d}</small></span></label>`;
   openSheet(`<h2>実戦メニュー</h2>
   <p><b>テーマを選んで新しい局</b></p><div class="gthm">${Object.entries(GTHEME).map(([k,[l,d]])=>`<button type="button" class="gthb ${gset.theme===k?'on':''}" data-gth="${k}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
-  <p><b>設定</b></p>${tog('stage','点数を段階で申告','アガったとき、符→翻→点数の順に答える')}${tog('quiz','立直の待ち当てクイズ','CPUが立直したら、待ちを予想する')}${tog('naki','鳴きの確認','鳴ける牌が出たら、鳴くかどうか聞く')}
+  <p><b>点数の計算・解説</b></p><div class="seg c2" role="group"><button type="button" data-gcm="normal" aria-pressed="${gset.calc!=='shibu'}">通常（符を足す）</button><button type="button" data-gcm="shibu" aria-pressed="${gset.calc==='shibu'}">渋川式（表と段階）</button></div>
+  <p><b>設定</b></p>${tog('stage','点数を段階で申告','通常：符→翻→点数／渋川式：表→翻→段階→点数の順に答える')}${tog('quiz','立直の待ち当てクイズ','CPUが立直したら、待ちを予想する')}${tog('naki','鳴きの確認','鳴ける牌が出たら、鳴くかどうか聞く')}
   <div class="gmrow"><button type="button" class="ghost" id="gst">📊 成績と苦手</button><button type="button" class="ghost" id="ghp">？ 使い方</button></div>
   <button class="primary" type="button" id="cls">閉じる</button>`,()=>{
     $('#cls').onclick=()=>{closeSheet();drawGame();};$('#gst').onclick=()=>{closeSheet();gStatsSheet();};$('#ghp').onclick=()=>{closeSheet();gHelp();};
     panel.querySelectorAll('[data-gs]').forEach(c=>c.onchange=()=>{gset[c.dataset.gs]=c.checked;saveGset();});
+    panel.querySelectorAll('[data-gcm]').forEach(b=>b.onclick=()=>{gset.calc=b.dataset.gcm;saveGset();panel.querySelectorAll('[data-gcm]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
     panel.querySelectorAll('[data-gth]').forEach(b=>b.onclick=()=>{gset.theme=b.dataset.gth;saveGset();closeSheet();gStart();});
   });
 }
