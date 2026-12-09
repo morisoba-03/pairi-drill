@@ -552,29 +552,29 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .app.gamemode .view{flex:none;max-height:56%;gap:0;padding-bottom:2px}
 .app.gamemode .ctrl{flex:1;min-height:0;gap:5px;padding-top:5px}
 .gtbl{position:relative;display:flex;flex-direction:column;gap:3px;font-size:12px}
-.gopp{border:1px solid var(--line);border-radius:10px;padding:2px 5px 0;background:var(--surface);--tw:17px;min-width:0}
+.gopp{border:1px solid var(--line);border-radius:10px;padding:2px 5px 0;background:var(--surface);--tw:21px;min-width:0}
 .gopp.thr3{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
 .gopp.thr2,.gopp.thr1{border-color:var(--warn)}
 .gname{display:flex;align-items:center;gap:5px;line-height:1.35}
 .gname b{font-size:12.5px}.gname small{color:var(--muted);font-size:11px;font-weight:700}
 .gname .gsc{margin-left:auto;font-variant-numeric:tabular-nums}
 .rb,.kb{font-style:normal;border-radius:6px;padding:0 5px;font-size:11px;font-weight:800}
-.rb{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}.kb{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+.rb{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}.kb{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn)}
 .griv{display:flex;flex-wrap:wrap;align-items:flex-end;gap:1px;min-height:26px}
-.gside .gopp{--tw:16px}
+.gside .gopp{--tw:20px}
 .griv .tile,.ghand-rv .tile,.gmeld .tile{margin-bottom:3px}
 .tile.tk{opacity:.3}
 .gmeld{display:flex;gap:4px;justify-content:flex-end}
 .gm{position:relative;display:inline-flex;align-items:flex-end}
 .gside{display:grid;grid-template-columns:1fr 1fr;gap:3px}
-.gcen{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 10px;font-size:12px;font-weight:700;--tw:19px;padding:1px 0}
+.gcen{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 10px;font-size:12px;font-weight:700;--tw:23px;padding:1px 0}
 .gcen b{font-size:14px}
 .gdora{display:inline-flex;align-items:center;gap:2px}.gdora .tile{margin-bottom:2px}
-.gopp.me{--tw:19px}
+.gopp.me{--tw:22px}
 .ghand-rv{display:flex;flex-wrap:wrap;gap:1px;margin-top:2px;padding-top:2px;border-top:1px dashed var(--line)}
 .gban{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);padding:6px 16px;border-radius:999px;font-weight:800;font-size:15px;pointer-events:none;white-space:nowrap;animation:gfade 1.8s forwards;z-index:2}
 @keyframes gfade{0%,75%{opacity:1}100%{opacity:0}}
-.ghand{flex:none;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding-top:22px;padding-bottom:13px;--hw:min(30px,calc((min(100vw,600px) - 26px) / var(--n)))}
+.ghand{flex:none;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding-top:22px;padding-bottom:13px;--hw:min(36px,calc((min(100vw,600px) - 26px) / var(--n)))}
 .ghand .gtile{--tw:var(--hw)}
 .gtile{position:relative;border:0;background:none;padding:0;margin:0;display:inline-flex;transition:transform .1s;color:inherit}
 .gfub{position:absolute;left:0;bottom:100%;margin-bottom:1px;width:calc(var(--tw) * var(--k) + (var(--k) - 1) * 1px);font-size:9.5px;line-height:13px;font-weight:800;text-align:center;white-space:nowrap;border-radius:4px;background:var(--good-bg);color:var(--good);pointer-events:none;overflow:hidden;z-index:1}
@@ -583,7 +583,11 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .gtile.x{opacity:.45}.gtile[disabled]{cursor:default}
 .gsp{width:calc(var(--hw)*.35);flex:none}
 .gmy{--tw:calc(var(--hw)*.72);display:inline-flex;gap:3px;align-items:flex-end}
-.gacts{flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;min-height:38px}
+.gacts{flex:none;display:flex;gap:8px;align-items:center;min-height:40px}
+.gab{flex:1;min-width:0;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
+.gdrw{flex:none;display:flex;flex-direction:column;align-items:center;padding:0 2px 13px;border-left:1px dashed var(--line);padding-left:8px}
+.gdrw small{font-size:10px;font-weight:800;color:var(--muted);line-height:1.2}
+.gdrw .gtile{--tw:38px}
 .gbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:0 14px;min-height:38px;font-weight:800;font-size:14px}
 .gbtn.hot{background:var(--bad);color:#fff;border-color:var(--bad)}
 .gbtn.go{background:var(--felt);color:var(--felt-ink);border-color:var(--felt)}
@@ -4547,8 +4551,9 @@ function gHandHTML(){
   const rk={};if(myTurn&&pre&&!P.riichi){const L=pre.list;L.forEach(x=>{rk[x.t]=1+L.filter(y=>y.s<x.s||(y.s===x.s&&y.cnt>x.cnt)).length;});}
   const okT=id=>{if(!myTurn)return false;const t=kd(id);if(pre&&pre.ban.includes(t))return false;if(rsel){const x=pre.all.find(y=>y.t===t);return x&&x.s===0;}return !P.riichi||id===drawn;};
   const btn=(id,extra='')=>{const ok=okT(id),b=fub[id];return `<button type="button" class="gtile ${GM.sel===id?'sel':''} ${myTurn&&id===drawn&&GM.effDraw?'eff':''} ${myTurn&&!ok?'x':''} ${extra}" data-id="${id}" ${ok?'':'disabled'} aria-label="${tLabel(kd(id))}${isRedId(id)?'（赤）':''}">${b?`<span class="gfub" style="--k:${b.k}">${b.t}</span>`:''}${gT(id)}${rk[kd(id)]?`<span class="grk${rk[kd(id)]===1?' r1':''}">${rk[kd(id)]}</span>`:''}</button>`;};
-  const n=P.hand.length+(P.melds.length?P.melds.reduce((a,m)=>a+m.ids.length,0)*0.72+0.6:0)+0.6;
-  return `<div class="ghand" style="--n:${Math.max(n,14.6)}">${list.map(id=>btn(id)).join('')}${myTurn&&GM.phase==='act'&&drawn!=null&&P.hand.includes(drawn)?`<span class="gsp"></span>${btn(drawn,'drawn')}`:''}${P.melds.length?`<span class="gsp"></span><span class="gmy">${gMeldHTML(P,true)}</span>`:''}</div>`;
+  const n=list.length+(P.melds.length?P.melds.reduce((a,m)=>a+m.ids.length,0)*0.72+0.6:0)+0.6;
+  GM._drawnBtn=myTurn&&GM.phase==='act'&&drawn!=null&&P.hand.includes(drawn)?`<span class="gdrw"><small>ツモ</small>${btn(drawn,'drawn')}</span>`:'';
+  return `<div class="ghand" style="--n:${Math.max(n,13.4)}">${list.map(id=>btn(id)).join('')}${P.melds.length?`<span class="gsp"></span><span class="gmy">${gMeldHTML(P,true)}</span>`:''}</div>`;
 }
 function gActsHTML(){
   const pr=GM.prompt,P=GM.P[0],b=[];
@@ -4566,7 +4571,7 @@ function gActsHTML(){
     b.push(`<span class="ghint">${P.riichi?'立直中：ツモ切りします':GM.rsel?'立直する牌を選ぶ（聴牌が残る牌だけ選べます）':'牌をタップで仮選択→もう一度タップで切る'}</span>`);
   }else if(gWaiter&&gWaiter.res)b.push(`<button type="button" class="gbtn go" data-ga="next">次へ ▶</button>`);
   else b.push(`<span class="ghint">${GM.banner||'…'}</span>`);
-  return `<div class="gacts">${b.join('')}</div>`;
+  return `<div class="gacts${GM._drawnBtn?' hasd':''}"><div class="gab">${b.join('')}</div>${GM._drawnBtn||''}</div>`;
 }
 function gGradeHTML(ev){const g=GRADE[ev.grade];return `<span class="gg ${ev.grade}">${g[0]} ${g[1]}</span>`;}
 function gListHTML(list,mark,thr,V){V=V||gVisible(0);
@@ -4741,8 +4746,7 @@ function drawGame(){
     ${banner?`<div class="gban">${banner}</div>`:''}
   </div>
 <!--CTRL-->
-  ${over?`<div class="gover">${gOverHTML()}</div>`:gPanelHTML()+gActsHTML()}
-  ${gHandHTML()}
+  ${(()=>{const hh=gHandHTML();return (over?`<div class="gover">${gOverHTML()}</div>`:gPanelHTML()+gActsHTML())+hh;})()}
   ${gBarHTML()}`);
   gBind();
 }
