@@ -625,6 +625,8 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .dgb{display:inline-block;min-width:20px;text-align:center;border-radius:5px;font-weight:800;margin-right:4px;border:1px solid currentColor}
 .dgb.rA,.dgb.rB{background:var(--good-bg);color:var(--good)}.dgb.rC{background:var(--warn-bg);color:var(--ink);border-color:var(--warn)}.dgb.rD,.dgb.rE{background:var(--bad-bg);color:var(--bad)}.dgb.rE{font-size:14px}
 .gwhy{font-size:11.5px}
+.gtab th{white-space:nowrap}.dgb{font-size:12px}.dgb+small{font-size:10px;white-space:nowrap;display:inline!important}.gtab td:has(.dgb){white-space:nowrap}
+.gsf{font-style:normal;font-size:9px;font-weight:800;margin-left:1px;padding:0 2px;border-radius:3px;border:1px solid currentColor}.gsf.rA,.gsf.rB{color:var(--good)}.gsf.rC{color:var(--warn)}.gsf.rD,.gsf.rE{color:var(--bad)}
 .gng{color:var(--bad);font-weight:700;font-style:normal}
 .gbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr) 34px;gap:4px}
 .gb{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;min-height:38px;font-size:12.5px;font-weight:700;padding:0 1px;white-space:nowrap}
@@ -4605,9 +4607,9 @@ function gHandHTML(){
   const pre=GM.pre;const rsel=GM.rsel;
   const list=P.hand.filter(id=>id!==drawn||!myTurn||GM.phase!=='act').sort((a,b)=>a-b);
   const fub=gHandFu(list);
-  const rk={};if(myTurn&&pre&&!P.riichi){const L=pre.list;L.forEach(x=>{rk[x.t]=1+L.filter(y=>y.s<x.s||(y.s===x.s&&y.cnt>x.cnt)).length;});}
+  const rk={},sf={};if(myTurn&&pre&&!P.riichi){const L=pre.list;L.forEach(x=>{rk[x.t]=1+L.filter(y=>y.s<x.s||(y.s===x.s&&y.cnt>x.cnt)).length;if(x.dg&&pre.thr.length)sf[x.t]=gRank(x.dg.danger);});}
   const okT=id=>{if(!myTurn)return false;const t=kd(id);if(pre&&pre.ban.includes(t))return false;if(rsel){const x=pre.all.find(y=>y.t===t);return x&&x.s===0;}return !P.riichi||id===drawn;};
-  const btn=(id,extra='')=>{const ok=okT(id),b=fub[id];return `<button type="button" class="gtile ${GM.sel===id?'sel':''} ${myTurn&&id===drawn&&GM.effDraw?'eff':''} ${myTurn&&!ok?'x':''} ${extra}" data-id="${id}" ${ok?'':'disabled'} aria-label="${tLabel(kd(id))}${isRedId(id)?'（赤）':''}">${b?`<span class="gfub" style="--k:${b.k}">${b.t}</span>`:''}${gT(id)}${rk[kd(id)]?`<span class="grk${rk[kd(id)]===1?' r1':''}">${rk[kd(id)]}</span>`:''}</button>`;};
+  const btn=(id,extra='')=>{const ok=okT(id),b=fub[id];return `<button type="button" class="gtile ${GM.sel===id?'sel':''} ${myTurn&&id===drawn&&GM.effDraw?'eff':''} ${myTurn&&!ok?'x':''} ${extra}" data-id="${id}" ${ok?'':'disabled'} aria-label="${tLabel(kd(id))}${isRedId(id)?'（赤）':''}">${b?`<span class="gfub" style="--k:${b.k}">${b.t}</span>`:''}${gT(id)}${rk[kd(id)]?`<span class="grk${rk[kd(id)]===1?' r1':''}">${rk[kd(id)]}${sf[kd(id)]?`<i class="gsf r${sf[kd(id)]}">${sf[kd(id)]}</i>`:''}</span>`:''}</button>`;};
   const n=list.length+(P.melds.length?P.melds.reduce((a,m)=>a+m.ids.length,0)*0.72+0.6:0)+0.6;
   GM._drawnBtn=myTurn&&GM.phase==='act'&&drawn!=null&&P.hand.includes(drawn)?`<span class="gdrw" style="--hw:min(36px,calc((min(100vw,600px) - 26px) / ${Math.max(n,13.4)}))"><small>ツモ</small>${btn(drawn,'drawn')}</span>`:'';
   return `<div class="ghand" style="--n:${Math.max(n,13.4)}">${list.map(id=>btn(id)).join('')}${P.melds.length?`<span class="gsp"></span><span class="gmy">${gMeldHTML(P,true)}</span>`:''}</div>`;
@@ -4776,6 +4778,28 @@ function gBarHTML(){
   return `<div class="gbar"><button type="button" class="gb" data-ga="undo" ${gUndo.length>1||(GM.over&&gUndo.length)?'':'disabled'}>↶ 戻る</button><button type="button" class="gb" data-ga="speed">⏩ ${gset.speed==='tap'?'タップ':GSPD_L[gset.speed]}</button><button type="button" class="gb" data-ga="naki" aria-pressed="${gset.naki!==false}">${gset.naki!==false?'鳴きあり':'鳴きなし'}</button><button type="button" class="gb" data-ga="ai">🤖 AI</button><button type="button" class="gb" data-ga="new">${gArm?'もう一度':'↻ 新局'}</button><button type="button" class="gb" data-ga="help" aria-label="メニュー">≡</button></div>`;
 }
 // ---- 局の終わりの画面 ----
+// アガリ牌のふりかえり（スジ・壁・字牌の見え枚数などのセオリー）
+function gWinTileHTML(o){
+  if(!o||o.type!=='win'||o.r.yakuman)return '';
+  const q=o.p,t=kd(o.id),r=o.r,W=WAITNAME[r.wait]||'';
+  let popped=null;if(!o.tsumo){const R=GM.P[o.from].river;if(R.length&&R[R.length-1].id===o.id)popped=R.pop();}
+  let inf;try{inf=gDanger(0,q,t);}finally{if(popped)GM.P[o.from].river.push(popped);}
+  const ids=GM.P[q].hand.slice();if(o.tsumo){const i=ids.indexOf(o.id);if(i>=0)ids.splice(i,1);}
+  const ws=waitsOf(gCounts(ids).slice());
+  const th=[];const cat=inf.cat,ry=r.wait==='ryanmen';
+  if(['suji','nakasuji','kabe','onechance'].includes(cat))th.push(ry?'スジ・壁は両面待ちの一部を消すだけ。消えていない側の両面で当たりました。':`スジ・壁で消えるのは<b>両面待ちだけ</b>。${W}待ちには関係なく当たります（スジでも100％安全ではない理由）。`);
+  else if(cat==='katasuji')th.push(`片スジは、通っていない側の両面がまだ残っている牌。${ry?'その両面で当たりました。':W+'待ちで当たりました。'}`);
+  else if(cat==='musuji')th.push(ry?'無スジは両面待ちに当たる可能性がいちばん高い牌。立直に対して最も危険な部類です。':`無スジは両面待ちに当たりやすい牌。今回は${W}待ちでした。`);
+  else if(cat&&cat.startsWith('jihai'))th.push(`字牌は単騎かシャンポンにしか当たりません。見えている枚数が少ないほど危険で、${W}待ちで当たりました。`);
+  if(r.wait==='tanki')th.push('単騎待ちは待ちを自由に選べるので、字牌や端の牌（スジ・壁の牌）で待つことが多い。');
+  if(r.wait==='shanpon')th.push('シャンポンは対子2組の待ち。字牌や、場に見えていない牌が危険です。');
+  if(r.wait==='kanchan'||r.wait==='penchan')th.push(`${W}待ちはスジでは防げません。間の牌（嵌張なら隣の数字）が場に多く見えているほど、この待ちの可能性は下がります。`);
+  if(gInds().map(id=>nextDora(kd(id))).includes(t))th.push('ドラは打点が上がるので相手の手に残されやすく、危険度が高めです。');
+  const seen=gVisible(0)[t]-(popped?1:0);
+  return `<div class="gpf fold"><b>アガリ牌 ${tLabel(t)} のふりかえり</b>
+   <p>${SEATN[q]}の待ち：<b>${W}</b>（${ws.map(tLabel).join('・')}）。${tLabel(t)}は${o.tsumo?'ツモでしたが、捨てる側から見ると':'放銃された時点で'}「<b>${inf.label}</b>」（安全度 ${gRank(inf.danger)}）。アガリの前に見えていたのは${Math.max(0,seen)}枚。</p>
+   <ul>${(inf.reasons||[]).map(x=>`<li>${x}</li>`).join('')}</ul><p class="gsub"><b>セオリー：</b>${th.join('')}</p></div>`;
+}
 // アガった人（または聴牌者）の手牌・鳴き・河を大きく見せる
 function gShowHand(p,win,opt={}){
   const P=GM.P[p],ids=P.hand.slice();if(win!=null&&opt.tsumo){const i=ids.indexOf(win);if(i>=0)ids.splice(i,1);}
@@ -4810,7 +4834,7 @@ function gOverHTML(){
   const showW=o.p!==0?gShowHand(o.p,o.id,{tsumo:o.tsumo,river:true,label:`<small>${KAZE[gWind(o.p)-27]}家${o.p===GM.dealer?'・親':''}${GM.P[o.p].riichi?'・立直':''}</small>`})+gDoraLine(o.ura):'';
   h+=`<div class="gres"><b>${winner} ${o.tsumo?'ツモ':'ロン'} ${r.pay.text}</b>${r.pay.limit?`（${r.pay.limit}）`:''}　${o.p===0?(ok?`<span class="okc">○ 申告正解（${o.sec}秒）</span>`:`<span class="ngc">× あなたの申告 ${o.ans}（${o.sec}秒）</span>`):(ok?'<span class="okc">○ 検算正解</span>':`<span class="ngc">× 申告は${o.declWrong?`間違い（${o.decl}）`:'正しかった'}</span>`)}</div>`;
   if(o.p===0)h+=gStepRes(o);
-  h+=showW+`<button type="button" class="glink" data-ga="detail">点数の内訳を見る</button>`;
+  h+=showW+`<button type="button" class="glink" data-ga="detail">点数の内訳を見る</button>`+gWinTileHTML(o);
   if(o.from===0&&GM.dealt)h+=gDealInHTML();
   h+=gOrasuResult()+gQuizEnd()+gSummaryHTML();
   return h;
