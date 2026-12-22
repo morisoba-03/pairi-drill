@@ -215,9 +215,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .menu-grid .big{font-size:15px}
 .rules{font-size:12px;color:var(--muted);line-height:1.6}
-.stp{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
-.stp>.lbl{font-weight:700;color:var(--ivory);font-size:13.5px}
-.stp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+.rs{border:1px solid var(--line);border-radius:12px;padding:10px;flex:none;display:flex;flex-direction:column;gap:6px}
+.rs>.lbl{font-weight:700;color:var(--ivory);font-size:13.5px}
+.rs-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
 .mini-btn{border:1px solid var(--bad);color:var(--bad);background:transparent;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:700}
 .feeadd{display:grid;grid-template-columns:1fr auto;gap:6px}.feeadd .chip{padding:0 16px}
 .feelist{display:flex;flex-wrap:wrap;gap:6px}
@@ -227,9 +227,23 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .stand span{font-size:11px;color:var(--muted)}.stand b{font-family:var(--num);font-size:18px}.stand em{font-style:normal;font-size:12.5px;font-weight:700}
 .stand .p{color:var(--good)}.stand .m{color:var(--bad)}
 .maninp{display:grid;gap:6px}.maninp .inp{font-size:17px;text-align:right}
-.stp .tblwrap{flex:none;min-height:0}
+.rs .tblwrap{flex:none;min-height:0}
 tr.mrow td{font-size:12.5px}tr.mrow.net td{font-size:14px;border-top:1px solid var(--line)}
 td small{display:block;font-size:10px;opacity:.7}
+.rs>.lbl{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+.rs-head{margin:0;flex:none}
+.mini-btn.g{border-color:var(--line);color:var(--gold)}
+.maninp .inp{padding:8px 5px}.maninp .inp::placeholder{color:var(--muted);opacity:.6;font-size:13px}
+.maninp .inp.auto{border:1px dashed var(--gold)}.maninp .inp.auto::placeholder{color:var(--gold);opacity:1;font-size:17px}
+.maninp .rd{display:flex;justify-content:space-between;align-items:center;gap:2px;font-size:11px;min-height:28px;color:var(--muted)}
+.maninp .rd button{border:1px solid var(--line);background:rgba(239,231,210,.06);color:var(--text);border-radius:8px;min-width:30px;height:28px;font-size:14px}
+tr[data-act]{cursor:pointer}tr.ed td{background:rgba(239,231,210,.12)}
+.days{display:flex;flex-direction:column;gap:8px}
+.day{border:1px solid var(--line);border-radius:12px;flex:none;overflow:hidden}
+.day>button.dh{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:0;background:rgba(239,231,210,.06);color:var(--text);font-size:14px;font-weight:700;text-align:left}
+.day .dh small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.day .db{padding:10px;display:flex;flex-direction:column;gap:8px}
+.cpta{width:100%;min-height:150px;font-size:14px!important;line-height:1.5}
 .tabs{display:grid;gap:4px;padding:3px;border-radius:12px;background:rgba(0,0,0,.3);flex:none}
 .tabs button{min-height:38px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:700;font-size:14px;padding:0 4px}
 .tabs button.on{background:var(--ivory);color:var(--ink)}
@@ -5886,19 +5900,26 @@ function gameResult(yaki){
   }
   return {pts:pts.map(r1), rank:r.rank, fin:r.fin};
 }
-function totals(){
-  const t = Array(S.n).fill(0); S.records.forEach(r => r.pts.forEach((p, i) => t[i] += p));
+function totals(X = S){
+  const t = Array(X.n).fill(0); X.records.forEach(r => r.pts.forEach((p, i) => t[i] += p));
   return t.map(r1);
 }
-// money by player id: pt × rate, chips × price, venue fee split evenly
-function settle(){
-  const n = S.n, u = S.unit || 1, R = x => Math.round(x / u) * u, share = S.fee / n, tot = totals();
-  const collector = S.feePayer === -2 ? tot.reduce((b, p, i) => p > tot[b] ? i : b, 0) : S.feePayer;
-  const rows = tot.map((p, i) => {
-    const win = p * S.rate, chip = S.chipOn ? S.chips[i] * S.chipYen : 0, fee = -share + (collector === i ? S.fee : 0);
-    return {p, win:R(win), chip:R(chip), fee:R(fee), net:R(win + chip + fee)};
-  });
-  const bal = rows.map((r, i) => ({i, v:r.net})), cred = bal.filter(b => b.v > 0).sort((a, b) => b.v - a.v), debt = bal.filter(b => b.v < 0).sort((a, b) => a.v - b.v);
+const nmOf = (X, id) => X.names ? X.names[id] : pname(id);
+// 金額の精算（id順）。端数はトップが持つので、勝ち負けの合計は必ず0、場所代の合計は必ず実額になる。
+// 収支＝勝ち負け＋チップ−場所代の自分の分。だれが店に払うかは「支払い」だけに効く。
+function settle(X = S){
+  const n = X.n, u = X.unit || 1, tot = totals(X), ids = range(n);
+  const R = x => (x < 0 ? -1 : 1) * Math.round(Math.abs(x) / u) * u || 0;
+  const top = tot.reduce((b, p, i) => p > tot[b] ? i : b, 0), collector = X.feePayer === -2 ? top : X.feePayer;
+  const others = (f, total) => { const v = ids.map(f); v[top] = 0; v[top] = total - v.reduce((a, b) => a + b, 0); return v; };
+  const win = others(i => R(tot[i] * X.rate), 0);
+  const chipSum = X.chipOn ? X.chips.slice(0, n).reduce((a, b) => a + b, 0) : 0;
+  const chip = !X.chipOn ? ids.map(() => 0) : chipSum === 0 ? others(i => R(X.chips[i] * X.chipYen), 0) : ids.map(i => R(X.chips[i] * X.chipYen));
+  const share = Math.floor(X.fee / n / u) * u, topShare = X.fee - share * (n - 1);
+  const rows = ids.map(i => { const fee = -(i === top ? topShare : share) || 0; return {p:tot[i], win:win[i], chip:chip[i], fee, net:win[i] + chip[i] + fee}; });
+  // 人から人への支払い：各自が店に払うときは場所代を含めない。まとめて払う人がいるときはその人が受け取る
+  const bal = rows.map((r, i) => ({i, v:r.win + r.chip + (collector >= 0 ? r.fee + (collector === i ? X.fee : 0) : 0)}));
+  const cred = bal.filter(b => b.v > 0).sort((a, b) => b.v - a.v), debt = bal.filter(b => b.v < 0).sort((a, b) => a.v - b.v);
   const xfers = []; let ci = 0, di = 0;
   while (ci < cred.length && di < debt.length){
     const amt = Math.min(cred[ci].v, -debt[di].v);
@@ -5906,7 +5927,55 @@ function settle(){
     cred[ci].v -= amt; debt[di].v += amt;
     if (cred[ci].v <= 0) ci++; if (debt[di].v >= 0) di++;
   }
-  return {rows, xfers, share:R(share), gap:rows.reduce((a, r) => a + r.net, 0), collector};
+  return {rows, xfers, share, topShare, top, gap:rows.reduce((a, r) => a + r.win + r.chip, 0), collector};
+}
+const shareTxt = st => `1人 ${fmt(st.share)}円${st.topShare !== st.share ? `（端数はトップ：${fmt(st.topShare)}円）` : ''}`;
+// 支払いの一覧（画面とコピー文で共通）
+function payLines(X, st){
+  const L = st.xfers.map(x => [`${nmOf(X, x.f)} → ${nmOf(X, x.t)}`, `${fmt(x.a)}円`]);
+  if (!X.fee) return L;
+  if (st.collector >= 0) L.push([`場所代：${nmOf(X, st.collector)} が${X.feePayer === -2 ? '店へ' : '立替'}`, `${fmt(X.fee)}円`]);
+  else if (st.share === st.topShare) L.push(['場所代：各自 店へ', `${fmt(st.share)}円`]);
+  else L.push([`場所代：${nmOf(X, st.top)} → 店`, `${fmt(st.topShare)}円`], ['場所代：ほかの人 → 店', `各${fmt(st.share)}円`]);
+  return L;
+}
+const orderOf = tot => range(tot.length).sort((a, b) => tot[b] - tot[a]);
+const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）`; };
+function copyText(X){
+  const st = settle(X), tot = totals(X), at = X.at || (X.records[0] && X.records[0].at) || Date.now();
+  let k = 0; const L = [`【麻雀の結果】${dayOf(at)}`, `${X.n}人打ち・${X.records.length}半荘・1,000点＝${fmt(X.rate)}円`, ''];
+  orderOf(tot).forEach((id, i, a) => { if (!i || tot[id] !== tot[a[i-1]]) k = i + 1; L.push(`${k}位 ${nmOf(X, id)}　${pt1(tot[id])}pt　${yen(st.rows[id].net)}円`); });
+  if (X.fee) L.push('※金額は場所代を引いたあとの収支');
+  L.push('', '【支払い】'); const pl = payLines(X, st); pl.forEach(p => L.push(p.join('　'))); if (!pl.length) L.push('なし');
+  return L.join('\n');
+}
+async function copyOut(text){
+  ui.copy = null; let ok = false;
+  try{ await navigator.clipboard.writeText(text); ok = true; }catch(e){}
+  if (!ok){ try{ const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;user-select:text;-webkit-user-select:text'; document.body.appendChild(t); t.focus(); t.select(); ok = document.execCommand('copy'); t.remove(); }catch(e){} }
+  if (ok) toast('コピーしました。LINEに貼り付けてください');
+  else { ui.copy = text; render(); const t = document.querySelector('.cpta'); if (t){ t.focus(); t.select(); t.scrollIntoView({block:'center'}); } toast('自動でコピーできませんでした。下の文章を長押しでコピーしてください'); }
+}
+const copyBox = key => ui.copy && ui.copyKey === key ? `<textarea class="inp cpta" readonly>${esc(ui.copy)}</textarea>` : '';
+
+/* ---------- 履歴（日ごとの保存） ---------- */
+const DKEY = 'jantaku-v1-days';
+let days = loadList(DKEY);
+const newSid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+if (!S.sid) S.sid = newSid();
+function saveDays(){ try{ KV.setItem(DKEY, JSON.stringify(days)); }catch(e){} }
+function snapSession(){
+  return {sid:S.sid, at:S.records[0].at || Date.now(), n:S.n, names:range(S.n).map(pname), rate:S.rate, unit:S.unit, fee:S.fee, feePayer:S.feePayer,
+    chipOn:S.chipOn, chipYen:S.chipYen, chips:S.chips.slice(0, S.n), records:S.records.map(r => ({pts:r.pts, rank:r.rank, ...(r.raw ? {raw:r.raw} : {})}))};
+}
+// いまの点数表を履歴へ移し、新しい点数表にする（同じ点数表を2回保存しても1件のまま）
+function archiveSession(){
+  if (!S.sid) S.sid = newSid();
+  const had = S.records.length > 0;
+  if (had){ days = days.filter(d => d.sid !== S.sid).concat([clone(snapSession())]); saveDays(); }
+  S.records = []; S.fees = []; S.fee = 0; S.chips = [0,0,0,0]; S.st = newStats(); S.sid = newSid();
+  ui.man = []; ui.edit = null; ui.openSet = false; ui.feeV = '';
+  return had;
 }
 
 /* ---------- hand flow ---------- */
@@ -5922,9 +5991,9 @@ function endHand(renchan, isDraw){
   if (reason){ ui.end = reason; ui.yaki = S.won.map(w => !w); ui.sheet = 'end'; ui.sheetPos = 0; }
 }
 function recordGame(yaki){
-  const n = S.n, g = gameResult(yaki), P = Array(n), R = Array(n), Y = Array(n);
-  range(n).forEach(pos => { P[pid(pos)] = g.pts[pos]; R[pid(pos)] = g.rank[pos]; Y[pid(pos)] = !!(S.yakiOn && yaki && yaki[pos]); });
-  S.records.push({pts:P, rank:R, yaki:Y, at:Date.now()}); freshGame(S);
+  const n = S.n, g = gameResult(yaki), P = Array(n), R = Array(n), Y = Array(n), W = Array(n);
+  range(n).forEach(pos => { P[pid(pos)] = g.pts[pos]; W[pid(pos)] = S.scores[pos]; R[pid(pos)] = g.rank[pos]; Y[pid(pos)] = !!(S.yakiOn && yaki && yaki[pos]); });
+  S.records.push({pts:P, rank:R, raw:W, yaki:Y, rule:ruleNow(), at:Date.now()}); freshGame(S);
 }
 function finalizeMulti(){
   const M = ui.mode, n = S.n;
@@ -6118,10 +6187,10 @@ const SHEETS = {
       <button class="big ok" data-act="win-ok" ${valid?'':'disabled'}>${W.multi&&!W.cont?'確定して次の和了者へ':'確定する'}</button></div></div>`;
   },
   record(){
-    const tabs = [['table','点数表'],['pay','精算'],['stats','成績']];
-    const tab = `<div class="tabs" style="grid-template-columns:repeat(3,1fr) auto">${tabs.map(([k, l]) => `<button class="${ui.recTab===k?'on':''}" data-act="rec-tab" data-v="${k}">${l}</button>`).join('')}
+    const tabs = [['table','点数表'],['pay','精算'],['stats','成績'],['days','履歴']];
+    const tab = `<div class="tabs" style="grid-template-columns:repeat(4,1fr) auto">${tabs.map(([k, l]) => `<button class="${ui.recTab===k?'on':''}" data-act="rec-tab" data-v="${k}">${l}</button>`).join('')}
       <button class="edit" data-act="edit-names">${ui.editNames?'名前 ✓':'名前 ✎'}</button></div>`;
-    return tab + nameEditor() + (ui.recTab === 'pay' ? payHTML() : ui.recTab === 'stats' ? statsHTML() : tableHTML());
+    return tab + nameEditor() + (ui.recTab === 'pay' ? payHTML() : ui.recTab === 'stats' ? statsHTML() : ui.recTab === 'days' ? daysHTML() : tableHTML());
   },
   end(){
     return `<div class="end-reason">${esc(ui.end)}</div>
@@ -6197,58 +6266,109 @@ const SHEETS = {
         <div class="rules">チップは精算画面で「1枚の金額」を掛けて収支に加わります。点数移動の画面でもチップを受け渡しできます。</div>`;
     }
     return tabs + body + `<div style="flex:1"></div>
-      ${n!==S.n?'<div class="hint" style="color:var(--bad)">人数を変えると、現在の半荘・点数表・成績・チップが初期化されます。</div>':''}
+      ${n!==S.n?'<div class="hint" style="color:var(--bad)">人数を変えると、新しい点数表・半荘になります（いまの点数表は「履歴」に保存されます）。</div>':''}
       <button class="big" data-act="set-save">${ui.arm==='set-save'?'もう一度タップで保存':'保存する'}</button>`;
   }
 };
-// 点数表：①人数 ②レート ③場所代 ④半荘ごとの最終点数 → 随時の合計・勝ち負け
-function parseScore(v){v=String(v||'').replace(/[,，\s]/g,'').replace(/[−ー－]/g,'-');if(v===''||v==='-')return null;let x=parseInt(v,10);if(isNaN(x))return null;if(Math.abs(x)<1000)x*=100;return x;}
+// 点数表：人数・レート・場所代 → 半荘ごとの最終点数 → 随時の合計・勝ち負け
+const ruleNow = () => ({start:S.start, ret:S.ret, uma:S.uma.slice(), topPt:S.topPt, yakiPt:S.yakiPt});
+function parseScore(v){v=String(v??'').replace(/[,，\s]/g,'').replace(/[−ー－▲△]/g,'-').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));if(!/^-?\d+$/.test(v))return null;let x=parseInt(v,10);if(Math.abs(x)<1000)x*=100;return x;}
+const editRec = () => ui.edit == null ? null : S.records[ui.edit];
+const manRule = () => (editRec() && editRec().rule) || ruleNow();
 function manualCheck(){
-  const n=S.n,m=range(n).map(i=>parseScore((ui.man||[])[i])),need=S.start*n;
-  if(m.some(x=>x==null))return{ok:false,soft:true,msg:`全員の点数を入れてください（${m.filter(x=>x!=null).length}/${n}人）`,m};
+  const n=S.n,m=range(n).map(i=>parseScore((ui.man||[])[i])),need=manRule().start*n,miss=range(n).filter(i=>m[i]==null);
+  if(miss.length>1)return{ok:false,soft:true,auto:-1,msg:`あと${miss.length-1}人入れると、最後の1人は自動で計算します`,m};
+  if(range(n).some(i=>m[i]!=null&&m[i]%100))return{ok:false,auto:-1,msg:'点数は100点単位で入れてください',m};
+  if(miss.length===1){const a=miss[0];m[a]=need-m.reduce((x,y)=>x+(y||0),0);
+    return{ok:true,auto:a,msg:`${esc(pname(a))} は残りの ${fmt(m[a])}点と計算しました。リーチ棒が卓に残って終わったときは、${esc(pname(a))} の点数も入れてください`,m,kyo:0};}
   const sum=m.reduce((a,b)=>a+b,0),d=need-sum;
-  if(d===0)return{ok:true,msg:`合計 ${fmt(sum)}点 ✓`,m,kyo:0};
-  if(d>0&&d%1000===0&&d<=8000)return{ok:true,msg:`合計 ${fmt(sum)}点（${fmt(d)}点不足＝供託${d/1000}本としてトップに加えます）`,m,kyo:d/1000};
-  return{ok:false,msg:`合計が ${fmt(sum)}点です（${fmt(need)}点になるはず・差 ${sgn(sum-need)}）`,m};
+  if(d===0)return{ok:true,auto:-1,msg:`合計 ${fmt(sum)}点 ✓`,m,kyo:0};
+  if(d>0&&d%1000===0&&d<=8000)return{ok:true,auto:-1,msg:`合計 ${fmt(sum)}点（不足の${fmt(d)}点は、卓に残ったリーチ棒${d/1000}本としてトップに加えます）`,m,kyo:d/1000};
+  return{ok:false,auto:-1,msg:`合計が ${fmt(sum)}点です（${fmt(need)}点になるはず・差 ${sgn(sum-need)}）`,m};
 }
-function manualPts(m,kyo){
-  const n=S.n,r=calcPts(m,kyo),pts=r.pts.slice(),top=r.rank.indexOf(1);
-  if(S.topPt){pts[top]+=S.topPt;range(n).forEach(i=>{if(i!==top)pts[i]-=S.topPt/(n-1);});}
+function manualPts(m,kyo,rule,yaki){
+  const n=S.n,keep={ret:S.ret,start:S.start,uma:S.uma};Object.assign(S,{ret:rule.ret,start:rule.start,uma:rule.uma});
+  const r=calcPts(m,kyo),pts=r.pts.slice(),top=r.rank.indexOf(1);Object.assign(S,keep);
+  if(rule.topPt){pts[top]+=rule.topPt;range(n).forEach(i=>{if(i!==top)pts[i]-=rule.topPt/(n-1);});}
+  const ys=range(n).filter(i=>yaki&&yaki[i]),ns=range(n).filter(i=>!(yaki&&yaki[i]));
+  if(ys.length&&ns.length){ys.forEach(i=>pts[i]-=rule.yakiPt);ns.forEach(i=>pts[i]+=rule.yakiPt*ys.length/ns.length);}
   return{pts:pts.map(r1),rank:r.rank};
 }
-function tableHTML(){
-  const n = S.n, tot = totals(), oka = (S.ret - S.start) * n / 1000, st = settle();
-  const umaTxt = S.uma.map(u => (u > 0 ? '+' : '') + u).join(' / ');
-  const rates = [[10,'点1'],[30,'点3'],[50,'点5'],[100,'点ピン']].map(([v, l]) => `<button class="chip ${S.rate===v?'on':''}" data-act="pay-rate" data-v="${v}">${l}<small>${v}円</small></button>`).join('');
-  const fees = (S.fees||[]);
-  const chk = manualCheck(), man = ui.man || [];
-  const rows = S.records.map((r, k) => `<tr><td>${k+1}${r.manual?'':'<small>盤面</small>'}</td>${r.pts.map((p, id) => `<td class="${cls(p)}">${pt1(p)}${r.raw?`<small>${fmt(r.raw[id])}</small>`:''}${r.yaki&&r.yaki[id]?'<small>焼き鳥</small>':''}</td>`).join('')}</tr>`).join('')
-    || `<tr><td colspan="${n+1}" style="text-align:center;font-family:var(--jp);font-size:13px;color:var(--muted);padding:14px">まだ記録はありません。下の④で1半荘目の点数を入れてください</td></tr>`;
+function endEdit(){ if (ui.edit == null) return; ui.edit = null; ui.man = ui.manKeep || []; ui.manKeep = null; }
+const readTxt = (id, chk) => { const x = parseScore((ui.man||[])[id]); return chk.auto === id ? '自動計算' : x == null ? '' : fmt(x); };
+function manMsgStyle(c){ return c.ok || c.soft ? '' : 'var(--bad)'; }
+function manualHTML(){
+  const n = S.n, man = ui.man || [], chk = manualCheck(), E = editRec(), R = manRule(), oka = (R.ret - R.start) * n / 1000;
+  const no = E ? ui.edit + 1 : S.records.length + 1;
+  return `<div class="rs" id="manBox"><div class="lbl"><span>${S.records.length ? '' : '④ '}${no}半荘目の最終点数${E ? 'を修正' : ''}</span></div>
+    <div class="maninp" style="grid-template-columns:repeat(${n},1fr)">${range(n).map(id => `<div class="fld"><label for="man${id}">${esc(pname(id))}</label><input class="inp num ${chk.auto===id?'auto':''}" id="man${id}" data-man="${id}" inputmode="numeric" autocomplete="off" placeholder="${chk.auto===id?fmt(chk.m[id]):'点数'}" value="${esc(man[id]??'')}"><div class="rd"><span data-rd="${id}">${readTxt(id, chk)}</span><button data-act="man-neg" data-i="${id}" aria-label="${esc(pname(id))}のプラスとマイナスを切り替え">±</button></div></div>`).join('')}</div>
+    <div class="hint" id="manMsg" style="color:${manMsgStyle(chk)}">${chk.msg}</div>
+    <div class="hint" style="font-size:12px">「253」と入れると25,300点になります。マイナスは「±」で切り替え</div>
+    ${E ? `<button class="big" data-act="man-add" ${chk.ok?'':'disabled'}>修正を保存</button>
+      <div class="row2"><button class="big sub" data-act="edit-x">やめる</button><button class="big sub" data-act="edit-del">${ui.arm==='edit-del'?'もう一度タップで削除':'この半荘を削除'}</button></div>`
+    : `<button class="big" data-act="man-add" ${chk.ok?'':'disabled'}>この点数で記録する</button>`}
+    <div class="rules">原点 ${fmt(R.start)}・返し ${fmt(R.ret)}（オカ +${oka}）・ウマ ${R.uma.map(u => (u > 0 ? '+' : '') + u).join(' / ')}${R.topPt?`・トップ賞 ${R.topPt}pt`:''}　※変更は「その他」→「設定」から</div></div>`;
+}
+function standHTML(X){
+  const tot = totals(X), st = settle(X);
+  return `<div class="stand" style="grid-template-columns:repeat(${X.n},1fr)">${range(X.n).map(id => `<div><span>${esc(nmOf(X, id))}</span><b class="${cls(tot[id])}">${pt1(tot[id])}</b><em class="${cls(st.rows[id].net)}">${yen(st.rows[id].net)}円</em></div>`).join('')}</div>`;
+}
+function xferHTML(X, st){ return `<div class="xfer">${payLines(X, st).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('') || '<div><span class="hint">支払いはありません</span></div>'}</div>`; }
+function recTable(X, st, edit){
+  const n = X.n, tot = totals(X);
+  const rows = X.records.map((r, k) => `<tr ${edit?`data-act="rec-edit" data-i="${k}"`:''} class="${edit&&ui.edit===k?'ed':''}"><td>${k+1}${edit?' ✎':''}</td>${r.pts.map((p, id) => `<td class="${cls(p)}">${pt1(p)}${r.raw?`<small>${fmt(r.raw[id])}</small>`:''}${r.yaki&&r.yaki[id]?'<small>焼き鳥</small>':''}</td>`).join('')}</tr>`).join('');
   const money = (lab, key) => `<tr class="mrow"><td>${lab}</td>${st.rows.map(r => `<td class="${cls(r[key])}">${yen(r[key])}</td>`).join('')}</tr>`;
-  const board = S.records.length ? `<div class="stand" style="grid-template-columns:repeat(${n},1fr)">${range(n).map(id => `<div><span>${esc(pname(id))}</span><b class="${cls(tot[id])}">${pt1(tot[id])}</b><em class="${cls(st.rows[id].net)}">${yen(st.rows[id].net)}円</em></div>`).join('')}</div>` : '';
-  return `<div class="stp-head"><span class="hint">上から順に決めていけばOKです</span><button class="mini-btn" data-act="sheet-reset">${ui.arm==='sheet-reset'?'もう一度タップでリセット':'🔄 リセット'}</button></div>
-  ${board?`<div class="stp"><div class="lbl">いまの成績（${S.records.length}半荘・場所代込みの収支）</div>${board}</div>`:''}
-  <div class="stp"><div class="lbl">① 人数</div><div class="chips" style="grid-template-columns:1fr 1fr"><button class="chip ${n===4?'on':''}" data-act="quick-n" data-v="4">4人打ち</button><button class="chip ${n===3?'on':''}" data-act="quick-n" data-v="3">3人打ち</button></div>
-    ${ui.arm&&ui.arm.startsWith('quick-n')?'<div class="hint" style="color:var(--bad)">人数を変えると点数表の記録と場所代が消えます。もう一度タップで変更</div>':''}</div>
-  <div class="stp"><div class="lbl">② レート（1,000点＝1pt あたり）</div><div class="chips" style="grid-template-columns:repeat(4,1fr)">${rates}</div>
-    <label class="fld" style="margin-top:6px">その他のレート（円）<input class="inp num" id="rate" inputmode="numeric" value="${S.rate}"></label></div>
-  <div class="stp"><div class="lbl">③ 場所代（いつでも追加できます）　合計 ${fmt(S.fee)}円・1人 ${fmt(st.share)}円</div>
-    <div class="feeadd"><input class="inp num" id="feeAdd" inputmode="numeric" placeholder="金額（円）"><button class="chip" data-act="fee-add">＋ 追加</button></div>
-    ${fees.length?`<div class="feelist">${fees.map((f,k)=>`<span class="feet">${fmt(f.a)}円<button data-act="fee-del" data-v="${k}" aria-label="削除">×</button></span>`).join('')}</div>`:''}
-    <div class="hint">誰が払うか（各自・トップ・立替）は「精算」タブで選べます</div></div>
-  <div class="stp"><div class="lbl">④ ${S.records.length+1}半荘目の最終点数</div>
-    <div class="maninp" style="grid-template-columns:repeat(${n},1fr)">${range(n).map(id => `<label class="fld">${esc(pname(id))}<input class="inp num" data-man="${id}" inputmode="numeric" placeholder="${fmt(S.start)}" value="${esc(man[id]??'')}"></label>`).join('')}</div>
-    <div class="hint" id="manMsg" style="${chk.ok||chk.soft?'':'color:var(--bad)'}">${chk.msg}　<span style="color:var(--muted)">（100点単位で「253」と入れても25,300点になります）</span></div>
-    <button class="big" data-act="man-add" ${chk.ok?'':'disabled'}>この点数で記録する</button>
-    <div class="rules">原点 ${fmt(S.start)}・返し ${fmt(S.ret)}（オカ +${oka}）・ウマ ${umaTxt}${S.topPt?`・トップ賞 ${S.topPt}pt`:''}　※変更は「設定」から</div></div>
-  <div class="stp"><div class="lbl">⑤ ここまでの成績（記録済み ${S.records.length}半荘）</div>
-    <div class="tblwrap"><table><thead><tr><th>#</th>${range(n).map(id => `<th>${esc(pname(id))}</th>`).join('')}</tr></thead>
+  return `<div class="tblwrap"><table><thead><tr><th>#</th>${range(n).map(id => `<th>${esc(nmOf(X, id))}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody><tfoot><tr><td>計pt</td>${tot.map(p => `<td class="${cls(p)}">${pt1(p)}</td>`).join('')}</tr>
-      ${money('勝ち負け','win')}${S.chipOn?money('チップ','chip'):''}${S.fee?money('場所代','fee'):''}<tr class="mrow net"><td>収支</td>${st.rows.map(r => `<td class="${cls(r.net)}"><b>${yen(r.net)}</b></td>`).join('')}</tr></tfoot></table></div>
-    <div class="hint">支払いの組み合わせ（誰が誰にいくら）は「精算」タブに出ます</div>
-    <div class="row2"><button class="big sub" data-act="rec-del" ${S.records.length?'':'disabled'}>${ui.arm==='rec-del'?'もう一度タップ':'最後の記録を削除'}</button>
-      <button class="big sub" data-act="rec-add">${ui.arm==='rec-add'?'もう一度タップで記録':'盤面の点数で記録'}</button></div>
-    ${resultPreview(`盤面の点数（${roundLabel()}時点）で記録した場合`)}</div>`;
+      ${money('勝ち負け','win')}${X.chipOn?money('チップ','chip'):''}${X.fee?money('場所代','fee'):''}<tr class="mrow net"><td>収支</td>${st.rows.map(r => `<td class="${cls(r.net)}"><b>${yen(r.net)}</b></td>`).join('')}</tr></tfoot></table></div>`;
+}
+function tableHTML(){
+  const n = S.n, st = settle(), has = S.records.length > 0, open = !has || ui.openSet, fees = S.fees || [];
+  const RN = [[10,'点1'],[30,'点3'],[50,'点5'],[100,'点ピン']], rn = RN.find(x => x[0] === S.rate);
+  const rates = RN.map(([v, l]) => `<button class="chip ${S.rate===v?'on':''}" data-act="pay-rate" data-v="${v}">${l}<small>${v}円</small></button>`).join('');
+  const num = t => has ? '' : t + ' ';
+  const feeRow = `<div class="feeadd"><input class="inp num" id="feeAdd" inputmode="numeric" autocomplete="off" placeholder="${has?'場所代を追加（円）':'金額（円）'}" aria-label="場所代の金額" value="${esc(ui.feeV||'')}"><button class="chip" data-act="fee-add">＋ 追加</button></div>`;
+  const people = `<div class="rs"><div class="lbl">${num('①')}人数</div><div class="chips" style="grid-template-columns:1fr 1fr"><button class="chip ${n===4?'on':''}" data-act="quick-n" data-v="4">4人打ち</button><button class="chip ${n===3?'on':''}" data-act="quick-n" data-v="3">3人打ち</button></div>
+    ${ui.arm&&ui.arm.startsWith('quick-n')?`<div class="hint" style="color:var(--bad)">新しい点数表になります${has?'（いまの記録は「履歴」に保存）':'（場所代は消えます）'}。もう一度タップで変更</div>`:''}</div>`;
+  const rate = `<div class="rs"><div class="lbl">${num('②')}レート（1,000点＝1ptあたり）</div><div class="chips" style="grid-template-columns:repeat(4,1fr)">${rates}</div>
+    <label class="fld">その他のレート（円）<input class="inp num" id="rate" inputmode="numeric" value="${S.rate}"></label></div>`;
+  const fee = `<div class="rs"><div class="lbl">${num('③')}場所代 合計 ${fmt(S.fee)}円</div>${feeRow}
+    ${fees.length?`<div class="feelist">${fees.map((f,k)=>`<span class="feet">${fmt(f.a)}円<button data-act="fee-del" data-v="${k}" aria-label="${fmt(f.a)}円を削除">×</button></span>`).join('')}</div>`:''}
+    <div class="hint">${S.fee?shareTxt(st)+'。':'あとからいつでも追加できます。'}誰が払うかは「精算」で選べます</div></div>`;
+  const settings = open ? `${has?'<button class="big sub" data-act="set-fold">人数・レート・場所代を閉じる ▲</button>':''}${people}${rate}${fee}`
+    : `<div class="rs"><div class="lbl"><span>${n}人打ち・${rn?rn[1]:fmt(S.rate)+'円'}・場所代 ${fmt(S.fee)}円</span><button class="mini-btn g" data-act="set-fold">変更 ▼</button></div>${feeRow}</div>`;
+  const reset = `<div class="rs-head"><span class="hint">${has?'半荘が終わるたびに点数を入れてください':'上から順に決めていけばOKです'}</span><button class="mini-btn" data-act="sheet-reset">${ui.arm==='sheet-reset'?(has?'もう一度タップで保存して新規':'もう一度タップでリセット'):'🔄 リセット'}</button></div>`;
+  if (!has) return reset + settings + manualHTML();
+  return `${reset}
+  <div class="rs"><div class="lbl">いまの成績（${S.records.length}半荘${S.fee?'・場所代込み':''}）</div>${standHTML(S)}</div>
+  ${manualHTML()}${settings}
+  <div class="rs"><div class="lbl">半荘ごとの記録</div><div class="hint">行をタップすると点数を直せます</div>
+    ${recTable(S, st, true)}
+    <button class="big sub" data-act="copy" data-v="now">📋 結果をコピー（LINE用）</button>${copyBox('now')}</div>
+  ${boardHTML()}`;
+}
+// 対局画面で点数を動かしているときだけ、その点数でも記録できるようにする
+function boardHTML(){
+  if (S.kyoku === 0 && S.honba === 0 && S.kyotaku === 0 && S.scores.every(x => x === S.start)) return '';
+  return `<div class="rs"><div class="lbl">対局画面の点数で記録（${roundLabel()}時点）</div>${resultPreview('記録した場合')}${yakiRow()}
+    <button class="big sub" data-act="rec-add">${ui.arm==='rec-add'?'もう一度タップで記録':'対局画面の点数で記録'}</button></div>`;
+}
+function daysHTML(){
+  const cur = S.records.length ? [snapSession()] : [], all = days.filter(d => d.sid !== S.sid).concat(cur);
+  if (!all.length) return `<div class="rs"><div class="hint">まだ履歴はありません。点数表で「リセット」すると、その日の成績がここに保存されます。</div></div>`;
+  const has = k => all.some(d => d.n === k), n = has(ui.dayN) ? ui.dayN : has(S.n) ? S.n : all[0].n, M = new Map();
+  all.filter(d => d.n === n).forEach(d => { const st = settle(d); d.names.forEach((nm, id) => { const a = M.get(nm) || {g:0, r:0, t:0, p:0, y:0};
+    d.records.forEach(r => { a.g++; a.r += r.rank[id]; a.t += r.rank[id] === 1; }); a.p += st.rows[id].p; a.y += st.rows[id].net; M.set(nm, a); }); });
+  const rows = [...M].sort((a, b) => b[1].p - a[1].p).map(([nm, a]) => `<tr><td class="nmc">${esc(nm)}</td><td>${a.g}</td><td>${(a.r / a.g).toFixed(2)}</td><td>${Math.round(a.t / a.g * 100)}%</td><td class="${cls(r1(a.p))}">${pt1(r1(a.p))}</td><td class="${cls(a.y)}">${yen(a.y)}</td></tr>`).join('');
+  const list = all.slice().sort((a, b) => b.at - a.at).map(d => { const live = d.sid === S.sid, on = ui.dayOpen === d.sid, st = settle(d), tot = totals(d), top = orderOf(tot)[0];
+    return `<div class="day"><button class="dh" data-act="day-open" data-v="${d.sid}" aria-expanded="${on}"><span>${dayOf(d.at)}${live?'・進行中':''}<small>${d.n}人打ち・${d.records.length}半荘・トップ ${esc(d.names[top])} ${pt1(tot[top])}</small></span><span>${on?'▲':'▼'}</span></button>
+      ${on ? `<div class="db">${standHTML(d)}${recTable(d, st, false)}${xferHTML(d, st)}<button class="big sub" data-act="copy" data-v="${d.sid}">📋 結果をコピー（LINE用）</button>${copyBox(d.sid)}
+        ${live?'':`<button class="big sub" data-act="day-del" data-v="${d.sid}">${ui.arm==='day-del'+d.sid?'もう一度タップで削除（元に戻せません）':'この日の記録を削除'}</button>`}</div>` : ''}</div>`; }).join('');
+  return `<div class="rs"><div class="lbl">通算成績（${n}人打ち${cur.length&&S.n===n?'・進行中の分を含む':''}）</div>
+      ${has(3)&&has(4)?`<div class="chips" style="grid-template-columns:1fr 1fr">${[4,3].map(k=>`<button class="chip ${n===k?'on':''}" data-act="day-n" data-v="${k}">${k}人打ち</button>`).join('')}</div>`:''}
+      <div class="tblwrap"><table class="sm"><thead><tr><th>名前</th><th>半荘</th><th>平均順位</th><th>トップ率</th><th>計pt</th><th>収支</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="hint">同じ名前の人を1人として合計します。右上の「名前 ✎」で毎回同じ名前を入れてください</div></div>
+    <div class="days">${list}</div>`;
 }
 function payHTML(){
   const n = S.n, st = settle();
@@ -6256,21 +6376,17 @@ function payHTML(){
   const payer = `<button class="chip ${S.feePayer===-1?'on':''}" data-act="pay-payer" data-i="-1">各自<small>店に直接</small></button>` +
     `<button class="chip ${S.feePayer===-2?'on':''}" data-act="pay-payer" data-i="-2">トップ<small>皆から徴収</small></button>` +
     range(n).map(id => `<button class="chip ${S.feePayer===id?'on':''}" data-act="pay-payer" data-i="${id}">${esc(pname(id))}<small>立替</small></button>`).join('');
-  const colNote = S.feePayer === -2 ? '徴収' : '立替込み';
-  const rows = st.rows.map((r, id) => `<tr><td class="nmc">${esc(pname(id))}${S.feePayer===-2&&st.collector===id?'<small>トップ</small>':''}</td><td class="${cls(r.p)}">${pt1(r.p)}</td>
-      <td class="${cls(r.win)}">${yen(r.win)}</td>${S.chipOn?`<td class="${cls(r.chip)}">${yen(r.chip)}<small>${S.chips[id]}枚</small></td>`:''}<td class="${cls(r.fee)}">${yen(r.fee)}${st.collector===id&&S.fee?`<small>${colNote}</small>`:''}</td>
+  const rows = st.rows.map((r, id) => `<tr><td class="nmc">${esc(pname(id))}</td><td class="${cls(r.p)}">${pt1(r.p)}</td>
+      <td class="${cls(r.win)}">${yen(r.win)}</td>${S.chipOn?`<td class="${cls(r.chip)}">${yen(r.chip)}<small>${S.chips[id]}枚</small></td>`:''}<td class="${cls(r.fee)}">${yen(r.fee)}</td>
       <td class="net ${cls(r.net)}">${yen(r.net)}</td></tr>`).join('');
-  let xf = st.xfers.map(x => `<div><span>${esc(pname(x.f))} → ${esc(pname(x.t))}</span><b>${fmt(x.a)}円</b></div>`).join('');
-  if (S.feePayer === -2 && S.fee) xf += `<div><span>場所代：${esc(pname(st.collector))} が店へ</span><b>${fmt(S.fee)}円</b></div>`;
-  if (S.feePayer === -1 && S.fee) xf += `<div><span>場所代：各自 店へ</span><b>${fmt(st.share)}円</b></div>`;
-  if (!xf) xf = '<div><span class="hint">支払いはありません</span></div>';
   return `<div class="row2"><label class="fld">レート（1,000点＝1ptあたり 円）<input class="inp num" id="rate" inputmode="numeric" value="${S.rate}"></label>
       <label class="fld">場所代 合計（円）<input class="inp num" id="fee" inputmode="numeric" value="${S.fee}"></label></div>
     <div class="chips" style="grid-template-columns:repeat(4,1fr)">${rates}</div>
-    <div class="sec"><div class="lbl">場所代の支払い（1人 ${fmt(st.share)}円）</div><div class="chips" style="grid-template-columns:repeat(${Math.ceil((n+2)/2)},1fr)">${payer}</div></div>
+    <div class="sec"><div class="lbl">場所代の支払い（${shareTxt(st)}）</div><div class="chips" style="grid-template-columns:repeat(${Math.ceil((n+2)/2)},1fr)">${payer}</div></div>
     <div class="sec"><div class="lbl">端数の丸め</div><div class="chips" style="grid-template-columns:repeat(3,1fr)">${[1,10,100].map(u => `<button class="chip ${S.unit===u?'on':''}" data-act="pay-unit" data-v="${u}">${u}円単位</button>`).join('')}</div></div>
     <div class="tblwrap fit"><table class="${S.chipOn?'sm':''}"><thead><tr><th>名前</th><th>合計pt</th><th>勝ち負け</th>${S.chipOn?'<th>チップ</th>':''}<th>場所代</th><th>収支</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="sec"><div class="lbl">支払い（記録済み ${S.records.length} 半荘分）${st.gap?`<span style="color:var(--bad)">・丸めの差 ${yen(st.gap)}円</span>`:''}</div><div class="xfer">${xf}</div></div>`;
+    <div class="sec"><div class="lbl">支払い（記録済み ${S.records.length} 半荘分）${st.gap?`<span style="color:var(--bad)">・チップの合計が合っていません（差 ${yen(st.gap)}円）</span>`:''}</div>${xferHTML(S, st)}</div>
+    <button class="big sub" data-act="copy" data-v="now" ${S.records.length?'':'disabled'}>📋 結果をコピー（LINE用）</button>${copyBox('now')}`;
 }
 function statsHTML(){
   const n = S.n, ids = range(n), recs = S.records, pct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '−';
@@ -6290,7 +6406,7 @@ function statsHTML(){
   if (S.chipOn) rows.push(['チップ', id => (S.chips[id] > 0 ? '+' : '') + S.chips[id] + '枚']);
   return `<div class="tblwrap"><table class="sm"><thead><tr><th></th>${ids.map(id => `<th>${esc(pname(id))}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([l, f]) => `<tr><td>${l}</td>${ids.map(id => `<td>${f(id)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <div class="rules">局数・和了率などは対局中の局も含みます。「記録をすべて消去」で成績もリセットされます。</div>`;
+    <div class="rules">局数・和了率などは対局中の局も含みます。点数表の「リセット」で、ここも新しく数え直します。</div>`;
 }
 function renderSheet(){
   if (!ui.sheet){ sheetEl.hidden = true; sheetEl.innerHTML = ''; return; }
@@ -6312,7 +6428,7 @@ function openSheet(s, pos=0, keepMode=false){
   ui.arm = null; ui.sheetPos = pos; if (!keepMode) ui.mode = null;
   if (s === 'oya') ui.oya = {sel:S.kiche, spin:false};
   if (s === 'seat') ui.seatSel = null;
-  if (s === 'record') ui.yaki = S.won.map(w => !w);
+  if (s === 'record'){ ui.yaki = S.won.map(w => !w); endEdit(); ui.copy = null; }
   if (s === 'set') ui.set = {n:S.n, names:range(4).map(i => i < S.n ? name(i) : ''), start:S.start, ret:S.ret, uma:S.uma.slice(),
     tsumo:S.tsumo, kiriage:S.kiriage, wall3:S.wall3, empty:S.empty, tobi:S.tobi, agariyame:S.agariyame, chipOn:S.chipOn, chipYen:S.chipYen, yakiOn:S.yakiOn, yakiPt:S.yakiPt, topPt:S.topPt};
   ui.sheet = s; render();
@@ -6436,7 +6552,7 @@ const ACT = {
     if (!M.abort) M.ng.forEach((on, i) => { if (on) S.won[i] = true; });
     ui.mode = null; flash(delta); endHand(ren, true); commit(); toast(`流局 → ${roundLabel()} ${S.honba}本場`);
   },
-  'rec-tab': d => { ui.recTab = d.v; ui.arm = null; render(); },
+  'rec-tab': d => { ui.recTab = d.v; ui.arm = null; ui.copy = null; endEdit(); render(); },
   'edit-names': () => { ui.editNames = !ui.editNames; render(); },
   'yaki-t': d => { ui.yaki[+d.i] = !ui.yaki[+d.i]; render(); },
   'rec-add': () => {
@@ -6448,29 +6564,52 @@ const ACT = {
     push(); recordGame(ui.yaki); ui.sheet = null; commit();
     toast(`第${S.records.length}半荘を記録しました（席替えは「その他」から）`);
   },
-  'rec-del': () => { if (ui.arm !== 'rec-del'){ arm('rec-del'); return render(); } push(); S.records.pop(); ui.arm = null; commit(); toast('最後の記録を削除しました'); },
-  'rec-clr': () => { if (ui.arm !== 'rec-clr'){ arm('rec-clr'); return render(); } push(); S.records = []; S.st = newStats(); S.chips = [0,0,0,0]; ui.arm = null; commit(); toast('記録・成績・チップを消去しました'); },
   'pay-rate': d => { S.rate = +d.v; commit(); },
   'sheet-reset': () => {
     if (ui.arm !== 'sheet-reset'){ arm('sheet-reset'); return render(); }
-    push(); S.records = []; S.fees = []; S.fee = 0; S.chips = [0,0,0,0]; ui.man = []; ui.arm = null; commit(); toast('点数表をリセットしました');
+    push(); const had = archiveSession(); ui.arm = null; commit(); toast(had ? '成績を「履歴」に保存して、新しい点数表にしました' : '点数表をリセットしました');
   },
+  'set-fold': () => { ui.openSet = !ui.openSet; render(); },
   'quick-n': d => {
     const n = +d.v; if (n === S.n) return;
     if (ui.arm !== 'quick-n'+n && (S.records.length || S.fee)){ arm('quick-n'+n); return render(); }
-    push(); Object.assign(S, {n, ...ruleDefaults(n)}); S.seats = range(n); S.records = []; S.fees = []; S.fee = 0; S.kiche = 0; S.feePayer = -1; S.chips = [0,0,0,0]; S.st = newStats(); freshGame(S);
-    ui.man = []; ui.arm = null; commit(); toast(`${n}人打ちにしました（原点 ${fmt(S.start)}点）`);
+    push(); archiveSession(); Object.assign(S, {n, ...ruleDefaults(n)}); S.seats = range(n); S.kiche = 0; S.feePayer = -1; freshGame(S);
+    ui.yaki = S.won.map(w => !w); ui.arm = null; commit(); toast(`${n}人打ちにしました（原点 ${fmt(S.start)}点）`);
   },
   'fee-add': () => {
-    const el = document.querySelector('#feeAdd'), v = parseInt(String(el && el.value || '').replace(/[,，\s]/g,''), 10);
+    const v = parseInt(String(ui.feeV || '').replace(/[,，\s円]/g,'').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)), 10);
     if (isNaN(v) || v <= 0){ toast('場所代の金額を入れてください'); return; }
-    push(); S.fees = (S.fees || []).concat([{a:v, at:Date.now()}]); S.fee = S.fees.reduce((a, f) => a + f.a, 0); commit(); toast(`場所代 ${fmt(v)}円を追加（合計 ${fmt(S.fee)}円）`);
+    push(); S.fees = (S.fees || []).concat([{a:v, at:Date.now()}]); S.fee = S.fees.reduce((a, f) => a + f.a, 0); ui.feeV = ''; commit(); toast(`場所代 ${fmt(v)}円を追加（合計 ${fmt(S.fee)}円）`);
   },
   'fee-del': d => { push(); S.fees = (S.fees || []).filter((f, k) => k !== +d.v); S.fee = S.fees.reduce((a, f) => a + f.a, 0); commit(); },
+  'man-neg': d => { ui.man = ui.man || []; const v = String(ui.man[+d.i] ?? ''), c = manualCheck(); if (!v && c.auto !== +d.i){ toast('先に点数を入れてください'); return; }
+    if (v) ui.man[+d.i] = /^[-−ー－▲△]/.test(v) ? v.slice(1) : '-' + v; render(); },
   'man-add': () => {
-    const c = manualCheck(); if (!c.ok) return;
-    push(); const g = manualPts(c.m, c.kyo); S.records.push({pts:g.pts, rank:g.rank, raw:c.m.slice(), yaki:Array(S.n).fill(false), at:Date.now(), manual:true});
-    ui.man = []; commit(); toast(`${S.records.length}半荘目を記録しました`);
+    const c = manualCheck(); if (!c.ok) return; const E = editRec();
+    if (E){
+      if (E.raw && E.raw.every((x, i) => x === c.m[i])){ endEdit(); render(); toast('点数は変わっていません'); return; }
+      const k = ui.edit, rule = manRule(), g = manualPts(c.m, c.kyo, rule, E.yaki); push();
+      S.records[k] = {...E, pts:g.pts, rank:g.rank, raw:c.m.slice(), rule}; endEdit(); commit(); toast(`${k+1}半荘目を直しました`); return;
+    }
+    const rule = ruleNow(), g = manualPts(c.m, c.kyo, rule); push();
+    S.records.push({pts:g.pts, rank:g.rank, raw:c.m.slice(), yaki:Array(S.n).fill(false), rule, at:Date.now(), manual:true});
+    ui.man = []; commit(); const b = sheetEl.querySelector('.sh-body'); if (b) b.scrollTop = 0; toast(`${S.records.length}半荘目を記録しました`);
+  },
+  'rec-edit': d => {
+    const k = +d.i, r = S.records[k]; if (!r) return; if (ui.edit == null) ui.manKeep = ui.man;
+    ui.edit = k; ui.arm = null; ui.man = r.raw ? r.raw.map(x => String(Math.abs(x) < 1000 ? x / 100 : x)) : []; render(); const e = document.querySelector('#manBox'); if (e) e.scrollIntoView({block:'start'});
+  },
+  'edit-x': () => { endEdit(); render(); },
+  'edit-del': () => {
+    if (ui.arm !== 'edit-del'){ arm('edit-del'); return render(); }
+    const k = ui.edit; push(); S.records.splice(k, 1); endEdit(); ui.arm = null; commit(); toast(`${k+1}半荘目を削除しました`);
+  },
+  copy: d => { const X = d.v === 'now' ? S : days.find(x => x.sid === d.v) || S; ui.copyKey = d.v; copyOut(copyText(X)); },
+  'day-open': d => { ui.dayOpen = ui.dayOpen === d.v ? null : d.v; ui.copy = null; render(); },
+  'day-n': d => { ui.dayN = +d.v; render(); },
+  'day-del': d => {
+    if (ui.arm !== 'day-del'+d.v){ arm('day-del'+d.v); return render(); }
+    days = days.filter(x => x.sid !== d.v); saveDays(); ui.arm = null; render(); toast('この日の記録を削除しました');
   },
   'pay-payer': d => { S.feePayer = +d.i; commit(); },
   'pay-unit': d => { S.unit = +d.v; commit(); },
@@ -6533,10 +6672,10 @@ const ACT = {
     const D = ui.set, nChg = D.n !== S.n;
     if (nChg && ui.arm !== 'set-save'){ arm('set-save'); return render(); }
     const pristine = S.kyoku === 0 && S.honba === 0 && S.kyotaku === 0 && S.scores.every(x => x === S.start);
-    push();
+    push(); if (nChg) archiveSession();
     Object.assign(S, {n:D.n, start:D.start, ret:D.ret, uma:D.uma.slice(0, D.n), tsumo:D.tsumo, kiriage:D.kiriage, wall3:D.wall3, empty:D.empty, tobi:D.tobi,
       agariyame:D.agariyame, chipOn:D.chipOn, chipYen:D.chipYen, yakiOn:D.yakiOn, yakiPt:D.yakiPt, topPt:D.topPt});
-    if (nChg){ S.seats = range(D.n); S.records = []; S.kiche = 0; S.feePayer = -1; S.chips = [0,0,0,0]; S.st = newStats(); }
+    if (nChg){ S.seats = range(D.n); S.kiche = 0; S.feePayer = -1; }
     if (nChg || pristine) freshGame(S);
     range(S.n).forEach(i => { S.pl[pid(i)].name = String(D.names[i] || '').trim() || 'ABCD'[pid(i)] + 'さん'; });
     ui.sheet = null; ui.arm = null; commit(); toast('設定を保存しました');
@@ -6549,9 +6688,11 @@ document.addEventListener('click', e => {
   const f = ACT[b.dataset.act]; if (f) f(b.dataset);
 });
 document.addEventListener('input', e => {
-  const m = e.target.dataset && e.target.dataset.man;
-  if (m != null){ ui.man = ui.man || []; ui.man[+m] = e.target.value; const c = manualCheck(), el = document.querySelector('#manMsg'), b = document.querySelector('[data-act="man-add"]');
-    if (el){ el.firstChild.textContent = c.msg + '　'; el.style.color = c.ok || c.soft ? '' : 'var(--bad)'; } if (b) b.disabled = !c.ok; }
+  if (e.target.id === 'feeAdd'){ ui.feeV = e.target.value; return; }
+  const m = e.target.dataset && e.target.dataset.man; if (m == null) return;
+  ui.man = ui.man || []; ui.man[+m] = e.target.value; const c = manualCheck(), el = document.querySelector('#manMsg'), b = document.querySelector('[data-act="man-add"]');
+  if (el){ el.innerHTML = c.msg; el.style.color = manMsgStyle(c); } if (b) b.disabled = !c.ok;
+  range(S.n).forEach(i => { const x = document.querySelector('#man' + i), r = document.querySelector(`[data-rd="${i}"]`); if (x){ x.classList.toggle('auto', c.auto === i); x.placeholder = c.auto === i ? fmt(c.m[i]) : '点数'; } if (r) r.textContent = readTxt(i, c); });
 });
 document.addEventListener('change', e => {
   const id = e.target.id;
