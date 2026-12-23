@@ -642,6 +642,9 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .gpanel p{margin:3px 0}.gpanel hr{border:0;border-top:1px dashed var(--line);margin:6px 0}
 .gsub{color:var(--muted);font-size:12.5px}
 .glink{border:0;background:none;color:var(--ink);text-decoration:underline;font-weight:700;font-size:13px;padding:2px 4px;min-height:32px}
+.alt table{width:100%;border-collapse:collapse;table-layout:fixed}.alt th,.alt td{padding:5px 4px;text-align:center!important;border:1px solid var(--line);color:var(--ink)}
+.alt th{font-size:13px;font-weight:700}.alt tr>th:first-child{width:27%}.alt td b{font-size:17px}.alt small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+.alt td.on{background:var(--sel-soft);box-shadow:inset 0 0 0 2px var(--good)}.alt td.na{color:var(--muted);font-size:13px}.alt p{margin:5px 0 0}
 .gtab{border-collapse:collapse;width:100%;font-size:12.5px;margin:4px 0}
 .gtab th{font-size:11px;color:var(--muted);text-align:left;padding:2px 4px;border-bottom:1px solid var(--line);font-weight:700}
 .gtab td{padding:3px 4px;border-bottom:1px solid var(--line);vertical-align:middle;color:var(--ink)}
@@ -2078,6 +2081,67 @@ function quickTable(dealer,tsumo){
     if((fu===20&&h===1)||(fu===25&&h===1))return '<td class="num">—</td>';
     const p=payText(h,fu,dealer,tsumo,rules);return `<td class="num">${p.limit?'満貫':p.text}</td>`;}).join('')}</tr>`).join('')}</table></div>`;
 }
+// ---- ちなみに：同じ手がロン／ツモ、子／親だったら何点か ----
+// rows=[{ts,han,fu,none,ym,lab}]、cur={ts,d}（今回のアガリ）
+function altTable(rows,cur,notes){
+  const cell=(x,d)=>{if(x.none)return '<td class="na">役なし</td>';const p=payText(x.han,x.fu,d,x.ts,rules),on=cur&&cur.ts===x.ts&&cur.d===d&&!x.sub;
+    return `<td class="num${on?' on':''}"><b>${p.text}</b><small>${x.ts?`計${p.total}`:p.limit&&!x.ym?p.limit:''}${on?`${x.ts||p.limit&&!x.ym?'・':''}今回`:''}</small></td>`;};
+  return `<div class="alt"><h3>ちなみに、条件が違ったら？</h3><table><tr><th></th><th>子なら</th><th>親なら</th></tr>${rows.map(x=>`<tr><th>${x.lab||(x.ts?'ツモ':'ロン')}<small>${x.none?'':x.ym?'役満':x.han>=5?x.han+'翻':`${x.han}翻${x.fu}符`}</small></th>${cell(x,false)}${cell(x,true)}</tr>`).join('')}</table>
+    ${notes.map(n=>`<p class="sub">${n}</p>`).join('')}</div>`;
+}
+// 手牌があるとき：ロンとツモを入れ替えて、役と符を実際に計算し直す
+function altBox(ctx,r){
+  const ts=!!ctx.tsumo,o=gScore({...ctx,tsumo:!ts}),W=t=>t?'ツモ':'ロン';
+  const row=(x,t)=>x?{ts:t,han:x.han,fu:x.fu,ym:!!x.yakuman}:{ts:t,none:true};
+  const rows=ts?[row(o,false),row(r,true)]:[row(r,false),row(o,true)],N=[];
+  if(!o)N.push(`ロンだと役がないのでアガれません（ツモで付く役だけの手）。`);
+  else if(o.yakuman&&!r.yakuman)N.push(`${W(!ts)}なら、ロンで完成した刻子も暗刻のままなので<b>四暗刻（役満）</b>になります。`);
+  else if(r.yakuman&&!o.yakuman)N.push(`${W(!ts)}だと役満にならず、${o.han}翻です。`);
+  else if(!r.yakuman){
+    const nm=x=>x.yaku.map(y=>y.name),add=o.yaku.filter(y=>!nm(r).includes(y.name)),del=r.yaku.filter(y=>!nm(o).includes(y.name)),t=[];
+    if(add.length)t.push(add.map(y=>`${y.name}（${y.han}翻）`).join('・')+'が付く');
+    if(del.length)t.push(del.map(y=>`${y.name}（${y.han}翻）`).join('・')+'がなくなる');
+    let m=`<b>${W(!ts)}なら</b>：${t.length?t.join('、')+(o.han!==r.han?`ので ${r.han}翻→${o.han}翻`:'。翻数は同じ'):`${r.han}翻のまま`}`;
+    if(o.han<5||r.han<5){
+      let w='';
+      if(r.chiitoi&&o.chiitoi)w='七対子はいつも25符';
+      else if(r.wait!==o.wait||!!r.chiitoi!==!!o.chiitoi)w='いちばん高くなる手の分け方が変わるため';
+      else if(r.pinfu&&o.pinfu)w='平和はロン30符・ツモ20符';
+      else{const T=ts?r:o,R=ts?o:r,b=[];if(R.menzen)b.push('門前ロンの10符');const kr=R.groups&&R.groups.some(g=>g.ronKou);
+        w=(ts?`ツモの2符がなくなり${b.length?'、'+b[0]+'が付く':''}`:`${b.length?b[0]+'がなくなり、':''}ツモの2符が付く`)+(kr?`。アガリ牌でできた刻子は${ts?'ロンだと明刻':'ツモなら暗刻'}扱い`:''); if(!R.menzen&&!kr&&T.fu===R.fu)w=ts?'ツモの2符はなくなるが、切り上げると同じ':'ツモの2符は付くが、切り上げると同じ';
+          else if(!R.menzen&&ts)w=w.replace('なくなり','なくなる');}
+      m+=`。符は${o.fu===r.fu?`${r.fu}符で同じ`:`${r.fu}符→${o.fu}符`}（${w}）`;
+    }
+    N.push(m+'。');
+  }
+  const jk=ctx.jikaze!=null&&(ctx.conc[ctx.jikaze]>=2||(ctx.melds||[]).some(m=>m.t===ctx.jikaze));
+  N.push(`<b>${ctx.dealer?'子':'親'}なら</b>：翻と符が同じなら、親は子の約1.5倍。${jk?`ただし、この手は自風の${tLabel(ctx.jikaze)}を使っているので、席が変わると役や符も変わることがあります（表は同じ翻・符で計算）。`:''}`);
+  if(ctx.honba||(typeof GM!=='undefined'&&mode==='game'&&GM&&GM.over))N.push('本場と供託は含めていません。');
+  return altTable(rows,{ts,d:!!ctx.dealer},N);
+}
+// 渋川式のカード：手牌がないので、表どうしの対応で出す（門前のツモは＋1翻）
+function altCard(c){
+  const P=SB_PAT[c.p],ts=!!P.ts,h=c.h,fu=c.fu||P.fu,amb=c.p==='tsumo'||sbIsMan(c.p),open=c.p==='nakiron'||!!(amb&&Q.yk&&Q.yk.open),known=!amb||!!Q.yk;
+  if(h>=13&&(!Q.yk||Q.yk.ys.some(x=>x.ym)))return altTable([{ts:false,han:13,fu,ym:true},{ts:true,han:13,fu,ym:true}],{ts,d:!!c.d},['役満は翻数を数えないので、ロンでもツモでも役満のまま（四暗刻のシャンポン待ちだけは、ロンすると役満になりません）。']);
+  const me={ts,han:h,fu},R=[],N=[];
+  const F={menron:fu-10,pinR:20,chiR:25,mR:30,pinT:30,chiT:25,mT:40,tsumo:fu+10}[c.p];
+  if(!ts){
+    if(open)R.push(me,{ts:true,han:h,fu});
+    else R.push(me,{ts:true,han:Math.min(13,h+1),fu:F,...(known?{}:{lab:'ツモ（門前）'})});
+    if(!open&&!known)R.push({ts:true,han:h,fu:30,lab:'ツモ（鳴き）'});
+  }else{
+    const men=h>1?{ts:false,han:h-1,fu:F}:{ts:false,none:true};
+    if(open)R.push({ts:false,han:h,fu});
+    else{R.push(known?men:{...men,lab:'ロン（門前）'});if(!known)R.push({ts:false,han:h,fu,lab:'ロン（鳴き）'});}
+    R.push(me);
+  }
+  if(!open)N.push(`門前（鳴いていない）なら、ツモは<b>門前清自摸和の1翻</b>が付くので、ロンより1翻多くなります。${ts&&h===1?'1翻のツモは、その役だけならロンではアガれません。':''}`);
+  if(open||!known)N.push('鳴いているときは、ツモでも翻数は増えません。');
+  if(c.p==='mT'&&h===5&&!open&&!rules.kiriage)N.push(`4翻の門前ロンは40符で計算しています。平和なら30符なので、子は${payText(4,30,false,false,rules).text}・親は${payText(4,30,true,false,rules).text}です。`);
+  if(c.n)N.push('符の段階は、ロンでもツモでも同じ場合で計算しています（手によって1段階変わることがあります）。');
+  N.push('翻と符が同じなら、親は子の約1.5倍。');
+  return altTable(R,{ts,d:!!c.d},N);
+}
 function scoreBody(){
   const {ctx,r}=Q;
   const yakuRows=r.yaku.map(y=>`<tr><td>${y.name}</td><td class="num">${y.han}翻</td></tr>`).join('')
@@ -2105,6 +2169,7 @@ function scoreBody(){
    <div><h3>役</h3><table>${yakuRows}</table></div>
    <div><h3>符の内訳${r.han>=5?'（5翻以上は点数に影響なし）':''}</h3><table>${fuRows}</table></div>
    <div><h3>点数の出し方</h3><div class="formula">${f.map(x=>`<span>${x}</span>`).join('')}<b>${p.text}</b></div></div>
+   ${altBox(ctx,r)}
    ${memoHTML(ctx,r)}`;
 }
 
@@ -2329,7 +2394,7 @@ function sbCheckCard(){
   openEx(Q.ok,`${c.d?'親':'子'}・${P.n}・${c.h}翻 → <b>${Q.ans}</b>${msg}`,
     `${Q.yk?`<div><h3>翻の数え方${Q.yk.open?'（鳴きあり：喰い下がりに注意）':''}</h3><p>${sbYkSum(Q.yk)} ＝ <b>${Q.yk.ys.some(x=>x.ym)?'役満':c.h+'翻'}</b></p></div>`:''}${sbGoro(c.p,c.d,c.h,Q.ans)}<div><h3>どの表を見るか</h3><p>${sbTip(c.p,c.d)}</p>${c.d?`<p class="sub">${sbDealerTip(c.p,c.h,P.ts)}</p>`:''}</div>
      <div><h3>${sbFamName(c.p)}の表（${c.d?'親':'子'}）</h3>${sbTable(sbFam(c.p),c.d,{p:c.p,h:c.h,mine:Q.ok?null:Q.sel})}
-     <p class="sub">青＝正解${Q.ok?'':'　赤枠＝あなたの答え'}</p></div>`);
+     <p class="sub">青＝正解${Q.ok?'':'　赤枠＝あなたの答え'}</p></div>${altCard(c)}`);
 }
 
 // ---- 段階5・6：手牌から ----
@@ -2406,7 +2471,7 @@ function sbDrawSteps(){
   bindCourse();
   if(!d){root.querySelectorAll('.pad .key').forEach(b=>b.onclick=()=>{Q.sel=+b.dataset.v;Q.done=true;Q.ok=Q.sel===Q.ans;record(Q.ok);
       {const tg=scoreTagsBy(Q.ctx,Q.r).f;if(Q.ok)weakDecay(tg);else{weakAdd(tg);noteMiss('steps',{ctx:Q.ctx});}}const msg=sbProgress(Q.ok);sbDrawSteps();
-      setTimeout(()=>root.querySelectorAll('#exB [data-sguide]').forEach(b=>b.onclick=openStepGuide),0);openEx(Q.ok,`<b>${Q.ans}段階</b>（${Q.r.fu}符）・${Q.r.han}翻 → ${Q.r.pay.text}${msg}`,sbStepsExplain(Q)+`<div><h3>手の分け方</h3><div class="split">${sbSplit(Q.r,Q.ctx.win)}</div></div>`,handScoreHTML(Q.ctx));});
+      setTimeout(()=>root.querySelectorAll('#exB [data-sguide]').forEach(b=>b.onclick=openStepGuide),0);openEx(Q.ok,`<b>${Q.ans}段階</b>（${Q.r.fu}符）・${Q.r.han}翻 → ${Q.r.pay.text}${msg}`,sbStepsExplain(Q)+altBox(Q.ctx,Q.r)+`<div><h3>手の分け方</h3><div class="split">${sbSplit(Q.r,Q.ctx.win)}</div></div>`,handScoreHTML(Q.ctx));});
     setGo('答えをタップ',false,null);}
   else setGo('次の問題',true,next);
 }
@@ -2620,6 +2685,7 @@ function sbCheckTotal(){
       <li>段階：${s3} ${mk(okS)}</li>
       <li>表を引く：<b>${r.pay.text}</b> ${mk(okP)}</li></ol></div>
      <div><h3>見る表</h3>${tbl}</div>
+     ${altBox(ctx,r)}
      ${Q.steps!=='x'?sbStepsExplain(Q):''}
      <div><h3>手の分け方</h3><div class="split">${sbSplit(r,ctx.win)}</div></div>`,handScoreHTML(ctx));
 }
@@ -3400,7 +3466,7 @@ function prepTable(okEach,hit){
   return uras.map(u=>`<div class="scroll"><table class="ptab"><tr><th>${uras.length>1?(u?'裏'+u+'枚':'裏なし'):''}</th>${agaris.map(ts=>`<th>${ts?'ツモ':'ロン'}</th>`).join('')}</tr>
     ${vars.map(v=>`<tr><td style="--tw:18px">${vTile(v)}</td>${agaris.map(ts=>{const i=cells.findIndex(x=>x.v===v&&x.ts===ts&&x.u===u);const x=cells[i];
       const mk=okEach?`<span class="okx ${okEach[i]?'o':'x'}">${okEach[i]?'○':'×'}</span>`:'';
-      return `<td class="${hit===i?'hit':''}"><b>${x.ans}</b>${mk}${x.r?`<small>${x.r.han}翻${x.r.han<5?x.r.fu+'符':''}${x.r.pay.limit?' '+x.r.pay.limit.replace(/（.*）/,''):''}</small>`:''}</td>`;}).join('')}</tr>`).join('')}</table></div>`).join('');
+      return `<td class="${hit===i?'hit':''}"><b>${x.ans}</b>${mk}${x.r?`<small>${x.r.han}翻${x.r.han<5?x.r.fu+'符':''}${x.r.pay.limit?' '+x.r.pay.limit.replace(/（.*）/,''):''}</small><small>${Q.ctx.dealer?'子':'親'}なら${honbaText(payText(x.r.han,x.r.fu,!Q.ctx.dealer,ts,rules).text,Q.ctx.honba||0)}</small>`:''}</td>`;}).join('')}</tr>`).join('')}</table></div>`).join('');
 }
 function prepWhy(){
   const {ctx,vars,agaris,uras,cells}=Q,out=[];
@@ -5019,7 +5085,7 @@ function gScorePanel(){
   else if(!myTurn&&s===0&&P.hand.length%3===1)tb=gTenpaiTable(0,null);
   if(tb&&tb.rows.length){
     const showR=tb.rows.some(r=>r.rRon);
-    const sbm=gset.calc==='shibu';const cell=(r,ts)=>r?`<b>${r.pay.text}</b><small>${r.han}翻${sbm?'':r.han<5?r.fu+'符':''}</small>${sbm?gShibuCell(r,ts,P.melds.every(m=>m.k==='ankan')):''}${gOrasuMark(r,ts)}`:'<span class="gng">役なし</span>';
+    const sbm=gset.calc==='shibu';const me0=GM.dealer===0,cell=(r,ts)=>r?`<b>${r.pay.text}</b><small>${me0?'子':'親'}なら${payText(r.han,r.fu,!me0,ts,rules).text}</small><small>${r.han}翻${sbm?'':r.han<5?r.fu+'符':''}</small>${sbm?gShibuCell(r,ts,P.melds.every(m=>m.k==='ankan')):''}${gOrasuMark(r,ts)}`:'<span class="gng">役なし</span>';
     h+=`<div class="gprep"><b>${disc!=null?`${tLabel(disc)}を切ると聴牌。`:''}アガったら何点？</b>${tb.furi?' <em class="gng">フリテン（ロン不可）</em>':''}<table class="gtab"><tr><th>待ち</th><th>${P.riichi?'ロン':'ダマ ロン'}</th><th>${P.riichi?'ツモ':'ダマ ツモ'}</th>${showR?'<th>立直 ロン</th><th>立直 ツモ</th>':''}</tr>${tb.rows.map(r=>`<tr><td style="--tw:20px">${tileHTML(r.w)}<small>残${r.rem}</small></td><td>${cell(r.ron,false)}</td><td>${cell(r.tsumo,true)}</td>${showR?`<td>${cell(r.rRon,false)}</td><td>${cell(r.rTsumo,true)}</td>`:''}</tr>`).join('')}</table><p class="gsub">裏ドラ・一発・赤5でのアガリは含みません。1枚乗るごとに＋1翻。</p></div>`;
   }else if(s===1){
     const e=gOneShantenEst(myTurn&&GM.pre?GM.pre.list[0].t:null);
@@ -5105,7 +5171,7 @@ function gOverHTML(){
   const showW=o.p!==0?gShowHand(o.p,o.id,{tsumo:o.tsumo,river:true,label:`<small>${KAZE[gWind(o.p)-27]}家${o.p===GM.dealer?'・親':''}${GM.P[o.p].riichi?'・立直':''}</small>`})+gDoraLine(o.ura):'';
   h+=`<div class="gres"><b>${winner} ${o.tsumo?'ツモ':'ロン'} ${r.pay.text}</b>${r.pay.limit?`（${r.pay.limit}）`:''}　${o.p===0?(ok?`<span class="okc">○ 申告正解（${o.sec}秒）</span>`:`<span class="ngc">× あなたの申告 ${o.ans}（${o.sec}秒）</span>`):(ok?'<span class="okc">○ 検算正解</span>':`<span class="ngc">× 申告は${o.declWrong?`間違い（${o.decl}）`:'正しかった'}</span>`)}</div>`;
   if(o.p===0)h+=gStepRes(o);
-  h+=showW+`<button type="button" class="glink" data-ga="detail">点数の内訳を見る</button>`+gWinTileHTML(o);
+  h+=showW+`<button type="button" class="glink" data-ga="detail">点数の内訳を見る</button>`+altBox(o.ctx,r)+gWinTileHTML(o);
   if(o.from===0&&GM.dealt)h+=gDealInHTML();
   h+=gOrasuResult()+gQuizEnd()+gSummaryHTML();
   return h;
@@ -5141,7 +5207,7 @@ function gOpenDetail(){
   const o=GM.over,r=o.r;const save=Q;
   const dn=o.ctx._dr-o.ctx._ak;const dl=[dn?`ドラ${dn}`:'',o.ctx._ak?`赤${o.ctx._ak}`:'',o.ctx._ur?`裏${o.ctx._ur}`:''].filter(Boolean).join('・');
   let body;Q={ctx:o.ctx,r,h:r.han,f:r.fu,p:r.pay.text,doraLabel:dl};
-  try{body=r.yakuman?'<p>役満です。</p>':scoreBody().replace(/<div class="marks">[\s\S]*?<\/div>/,'');}finally{Q=save;}
+  try{body=r.yakuman?'<p>役満です。</p>':scoreBody().replace(/<div class="marks">[\s\S]*?<\/div>/,'').replace(/<div class="alt">[\s\S]*?<\/div>/,'');}finally{Q=save;}
   if(gset.calc==='shibu'&&!r.yakuman)body=gShibuDetail(o.ctx,r)+'<details class="gdet"><summary>通常の符計算で見る</summary>'+body+'</details>';
   openSheet(`<h2>${SEATN[o.p]}のアガリ</h2>${body}<button class="primary" type="button" id="cls">閉じる</button>`,()=>$('#cls').onclick=closeSheet);
 }
