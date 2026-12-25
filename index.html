@@ -916,13 +916,44 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .sbh td,.sbh th{color:var(--ink);padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .sbh th{font-size:12px;color:var(--muted)}
 .sbh td:first-child,.sbh th:first-child{white-space:nowrap}
+.daybtn{flex:none;align-self:center;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;font-size:13px;font-weight:700;padding:0 12px;min-height:36px;white-space:nowrap}
+.daybtn.em{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+.app.daily .crs,.app.daily .menubody,.app.daily .kindrow:has([data-kk],[data-wn],[data-kind]),.app.daily #lv,.app.daily #trainBtn{display:none}
+.dayres{font-size:16px;margin:0}.dayres b{font-size:34px}.dayres span{margin-left:12px;background:var(--good-bg);color:var(--good);font-weight:700;font-size:13px;border-radius:999px;padding:3px 10px}
+.dayt{width:100%;border-collapse:collapse}.dayt td{padding:8px 4px;border-bottom:1px solid var(--line)}.dayt td:last-child{text-align:right}
+#bkAsk{display:flex;flex-direction:column;gap:8px}#bkAsk p{margin:0}#bkAsk:empty{display:none}
+.bkrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ghs{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.exph{display:none}
+@media (min-width:720px) and (min-height:600px){
+  .app{max-width:1100px;--lc:calc((min(100vw - 32px,1100px) - 14px)*.54)}
+  .app:not(.aimode) .mid{display:grid;grid-template-columns:var(--lc) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:14px}
+  .app:not(.aimode):not(.gamemode) .view{grid-column:1;grid-row:1}
+  .app:not(.aimode):not(.gamemode) .ctrl{grid-column:1;grid-row:2}
+  .app:not(.aimode):not(.gamemode) .ex,.app:not(.aimode):not(.gamemode) .exph{grid-column:2;grid-row:1/3}
+  .app:not(.aimode) .ex{position:relative;border:1px solid var(--line);border-radius:14px;box-shadow:none;animation:none;min-height:0}
+  .app:not(.aimode):not(.gamemode) .exph{display:grid;place-items:center;text-align:center;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:14px;padding:20px}
+  .app:not(.aimode) .ex:not([hidden])~.exph{display:none!important}
+  .app.aimode{max-width:700px}
+  .app.gamemode .mid{grid-template-columns:minmax(0,1fr) auto minmax(0,calc(100% - var(--lc) - 14px));grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:0;grid-template-areas:"tbl tbl tabs" "tbl tbl exp" "hand drw exp" "bar bar exp"}
+  .app.gamemode .view{grid-area:tbl;max-height:none;margin-right:14px}
+  .app.gamemode .ctrl,.app.gamemode .gtrow{display:contents}
+  .app.gamemode .gtabs{grid-area:tabs;margin-bottom:6px;grid-template-columns:1fr 1fr 1fr}.app.gamemode .gtabs [data-ga="big"]{display:none}
+  .app.gamemode .gpw,.app.gamemode .gover{grid-area:exp}.app.gamemode .gover{grid-row:1/-1}
+  .app.gamemode .ghand{grid-area:hand;--hw:min(40px,calc((var(--lc) - 30px) / (var(--n) + 1.5)))}
+  .app.gamemode .gdrw{grid-area:drw;margin-right:14px;--hw:min(40px,calc((var(--lc) - 30px) / (var(--n,13.4) + 1.5)))!important;align-self:end;padding-bottom:13px}
+  .app.gamemode .gbar{grid-area:bar;margin-right:14px}
+  .app.gamemode .gpanel{font-size:13.5px}
+  .gtbl{gap:6px}.gside .gopp{--tw:26px;min-height:140px}.gopp.me{--tw:28px;min-height:104px}.gside{gap:6px}
+  .gtbl.small .gopp,.gtbl.small .gopp.me{display:block}.gtbl.small .gside:nth-child(2){display:grid}.gtbl.small .gcen{grid-column:auto}
+}
 @media (max-width:360px){.brand{font-size:17px}.lv button{padding:6px 9px}}
 @media (prefers-reduced-motion:reduce){.ex{animation:none}.pick,.pick .tile{transition:none}}
 .back{flex:none;align-self:center;border:1px solid var(--line);background:var(--surface);border-radius:999px;font-size:13px;font-weight:700;padding:0 12px;min-height:36px;white-space:nowrap}
 </style>
 <div class="shell">
 <div class="app">
-  <header class="hdr"><button class="back" id="toTable" type="button">← 対局</button><div class="brand">牌理ドリル</div><span class="mname" id="mname"></span></header>
+  <header class="hdr"><button class="back" id="toTable" type="button">← 対局</button><div class="brand">牌理ドリル</div><span class="mname" id="mname" hidden></span><button class="daybtn" id="dayBtn" type="button">今日の10問</button></header>
   <div class="mid">
     <main class="view" id="view"></main>
     <div class="ctrl" id="ctrl"></div>
@@ -932,6 +963,7 @@ button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
       <div class="ex-body" id="exB"></div>
       <form class="ex-foot aiq" id="aiQ" hidden><input type="text" id="aiIn" placeholder="続けて質問（例：なぜ嵌張は2符？）" autocomplete="off"><button type="submit" class="aibtn s">送る</button></form>
     </section>
+    <div class="exph" aria-hidden="true">答え合わせをすると、ここに解説が出ます</div>
   </div>
   <div class="act"><button class="primary ghost2" id="skip" type="button">スキップ</button><button class="primary ghost2 aiact" id="aiAct" type="button" hidden aria-label="AIに聞く">🤖<small>AI</small></button><button class="primary ghost2" id="exT" type="button" hidden>解説を閉じる</button><button class="primary" id="go" type="button" disabled>答え合わせ</button></div>
   <div class="tools">
@@ -963,32 +995,68 @@ const KV=(()=>{
   const mem={};let ls=null;
   try{ls=window.localStorage;ls.setItem('__kv','1');ls.removeItem('__kv');}catch(e){ls=null;}
   if(ls){try{for(let i=0;i<ls.length;i++){const k=ls.key(i);mem[k]=ls.getItem(k);}}catch(e){}}
-  let ref=null,busy=false,dirty=false,timer=null;
-  const body=()=>{const o={};for(const k in mem){if(k.startsWith('pairi:')||k.startsWith('jantaku'))o[k]=mem[k];}
-    let j=JSON.stringify(o);
-    if(j.length>230000){delete o['jantaku-v1-hist'];delete o['jantaku-v1-future'];j=JSON.stringify(o);}
-    if(j.length>230000){delete o['pairi:gm'];j=JSON.stringify(o);}
-    return{v:1,t:Date.now(),kv:j};};
+  let ref=null,busy=false,dirty=false,timer=null,base={},lastT=0;const subs=[];
+  const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),mine=k=>k.startsWith('pairi:')||k.startsWith('jantaku');
+  const put=(k,v)=>{if(v===undefined){delete mem[k];try{ls&&ls.removeItem(k);}catch(e){}}else{mem[k]=v;try{ls&&ls.setItem(k,v);}catch(e){}}};
+  const pack=()=>{const o={};for(const k in mem)if(mine(k))o[k]=mem[k];
+    for(const drop of [['jantaku-v1-hist','jantaku-v1-future'],['pairi:gm']]){if(JSON.stringify(o).length<=230000)break;drop.forEach(k=>delete o[k]);}
+    return o;};
+  // 前回そろえた内容(b)をもとに、この端末(l)と保存先(r)の両方の変更を合わせる
+  const num=(b,l,r)=>{if(typeof l==='number'||typeof r==='number'){const v=(+r||0)+(+l||0)-(+b||0);return Math.max(0,Math.round(v*1000)/1000);}
+    if((l&&typeof l==='object'&&!Array.isArray(l))||(r&&typeof r==='object'&&!Array.isArray(r))){const o={};new Set([...Object.keys(l||{}),...Object.keys(r||{})]).forEach(k=>{
+      const v=k==='st'?(l||{})[k]??(r||{})[k]:k==='best'?Math.max(+(l||{})[k]||0,+(r||{})[k]||0):num((b||{})[k],(l||{})[k],(r||{})[k]);if(v!==undefined&&!(v===0&&!has(l||{},k)))o[k]=v;});return o;}
+    return l??r;};
+  const list=(b,l,r,id)=>{const B=new Set((b||[]).map(id)),L=new Set((l||[]).map(id)),R=new Set((r||[]).map(id));
+    return (r||[]).filter(x=>L.has(id(x))||!B.has(id(x))).map(x=>(l||[]).find(y=>id(y)===id(x))||x).concat((l||[]).filter(x=>!R.has(id(x))&&!B.has(id(x))));};
+  const J=x=>{try{return x==null?undefined:JSON.parse(x);}catch(e){return undefined;}};
+  const MERGE={'pairi:stats2':num,'pairi:gstat':num,'pairi:weak':num,
+    'pairi:hist':(b,l,r)=>list(b,l,r,x=>x.t+x.g).sort((x,y)=>x.t-y.t).slice(-80),
+    'pairi:greview':(b,l,r)=>list(b,l,r,x=>JSON.stringify(x)).slice(-30),
+    'pairi:notes':(b,l,r)=>{const o={};new Set([...Object.keys(l||{}),...Object.keys(r||{})]).forEach(g=>{o[g]=list((b||{})[g],(l||{})[g],(r||{})[g],x=>x.id).slice(-40);});return o;},
+    'pairi:daily':(b,l,r)=>{const n=x=>x&&x.res?x.res.length:0;const w=!r||(l&&(l.t0||0)>(r.t0||0))||(l&&l.t0===r.t0&&n(l)>=n(r))?l:r;return{...w,log:{...((r||{}).log||{}),...((l||{}).log||{})}};},
+    'jantaku-v1-days':(b,l,r)=>list(b,l,r,x=>x.sid)};
+  const merge=(o,first)=>{const ch=[];
+    new Set([...Object.keys(mem).filter(mine),...Object.keys(o),...Object.keys(base)]).forEach(k=>{
+      const l=mem[k],b=base[k],r=o[k];let v;
+      if(first)v=r===undefined?l:r;
+      else if(r===b||r===l)v=l;else if(l===b)v=r;
+      else if(MERGE[k]&&J(l)!==undefined&&J(r)!==undefined)v=JSON.stringify(MERGE[k](J(b),J(l),J(r)));
+      else v=l;
+      if(v!==l){put(k,v);ch.push(k);}
+    });
+    return ch;};
+  const tell=ch=>{if(ch.length)subs.forEach(f=>{try{f(ch);}catch(e){}});};
+  // 保存先が自分の知らない内容に変わっていたら取り込む
+  const pull=async first=>{const snap=await ref.get();if(!snap.exists)return;const d=snap.data();if(!first&&d.t===lastT)return;
+    const o=J(d.kv);if(!o||typeof o!=='object')return;const ch=merge(o,first);base=o;lastT=d.t;if(!first)tell(ch);};
   const flush=async()=>{if(!ref||busy||!dirty)return;busy=true;dirty=false;
-    try{await ref.set(body());}catch(e){if(!e||e.code==='unavailable')dirty=true;}
+    try{await pull(false);const o=pack(),t=Date.now();await ref.set({v:1,t,kv:JSON.stringify(o)});base=o;lastT=t;}catch(e){if(!e||e.code==='unavailable')dirty=true;}
     busy=false;if(dirty)sched();};
   const sched=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(flush,1500);};
   const api={
-    getItem:k=>Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null,
-    setItem(k,v){v=String(v);if(mem[k]===v)return;mem[k]=v;try{ls&&ls.setItem(k,v);}catch(e){}if(ref)sched();},
-    removeItem(k){if(!(k in mem))return;delete mem[k];try{ls&&ls.removeItem(k);}catch(e){}if(ref)sched();},
-    flushNow(){if(ref&&dirty){clearTimeout(timer);flush();}}
+    getItem:k=>has(mem,k)?mem[k]:null,
+    setItem(k,v){v=String(v);if(mem[k]===v)return;put(k,v);if(ref)sched();},
+    removeItem(k){if(!has(mem,k))return;put(k);if(ref)sched();},
+    flushNow(){if(ref&&dirty){clearTimeout(timer);flush();}},
+    onRemote:f=>subs.push(f),
+    // 控え：対局中の「戻す」履歴は含めない
+    exportAll(){const kv={};for(const k in mem)if(mine(k)&&!/-(hist|future)$/.test(k))kv[k]=mem[k];return{app:'pairi-drill',v:1,at:Date.now(),kv};},
+    async importAll(o){const ch=[];Object.keys(mem).filter(mine).forEach(k=>{if(!has(o.kv,k)){put(k);ch.push(k);}});Object.keys(o.kv).filter(mine).forEach(k=>{put(k,String(o.kv[k]));ch.push(k);});
+      if(ref){clearTimeout(timer);while(busy)await new Promise(r=>setTimeout(r,100));busy=true;dirty=false;try{const p=pack(),t=Date.now();await ref.set({v:1,t,kv:JSON.stringify(p)});base=p;lastT=t;}finally{busy=false;}}
+      tell(ch);}
   };
   const hydrate=async()=>{
     const c=window.claude;if(!c||typeof c.use!=='function')return;
     const db=await c.use('db');const u=await c.use('user');if(!db||!u)return;
     const id=await u.id();if(!id)return;
-    const r=db.doc('data/users/'+id+'/state');
-    const snap=await r.get();
-    if(snap.exists){try{const o=JSON.parse(snap.data().kv||'{}');for(const k in o){mem[k]=o[k];try{ls&&ls.setItem(k,o[k]);}catch(e){}}}catch(e){}}
-    ref=r;
+    ref=db.doc('data/users/'+id+'/state');
+    try{await pull(true);}catch(e){ref=null;throw e;}
+    if(late)tell(Object.keys(mem).filter(mine));
   };
-  api.ready=Promise.race([hydrate().catch(()=>{}),new Promise(r=>setTimeout(r,6000))]);
+  let late=false;
+  api.ready=Promise.race([hydrate().catch(()=>{}),new Promise(r=>setTimeout(()=>{late=true;r();},6000))]);
+  // 画面に戻ってきたとき、ほかの端末で進んだ分を取り込む
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ref&&!busy){busy=true;pull(false).catch(()=>{}).then(()=>{busy=false;if(dirty)sched();});}});
   window.addEventListener('pagehide',()=>api.flushNow());
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')api.flushNow();});
   return api;
@@ -1032,7 +1100,9 @@ function decompose(c){
   return res;
 }
 function isChiitoi(c){return sum(c)===14&&c.filter(n=>n===2).length===7;}
-function isAgari(c){return isChiitoi(c)||decompose(c).length>0;}
+// 国士無双：1・9・字牌13種が全部あり、どれか1種が2枚
+function isKokushi(c){let n=0,k=0;for(let t=0;t<34;t++){if(!c[t])continue;if(!isYao(t))return false;k++;n+=c[t];}return k===13&&n===14;}
+function isAgari(c){return isChiitoi(c)||decompose(c).length>0||isKokushi(c);}
 function waitsOf(c13){
   const w=[];
   for(let t=0;t<34;t++){if(c13[t]>=4)continue;c13[t]++;if(isAgari(c13))w.push(t);c13[t]--;}
@@ -1142,15 +1212,17 @@ function evalStd(d,pos,ctx){
   const ank=kous.filter(g=>!g.open).length;
   const dragonK=kous.filter(g=>isDragon(g.t)).length;
   const windK=kous.filter(g=>isWind(g.t)).length;
-  let yakuman=false;
-  if(ank===4||dragonK===3||tiles.every(isHonor)||tiles.every(isTerm)||windK===4||(windK===3&&isWind(pair))||kous.filter(g=>g.k==='kan').length===4)yakuman=true;
+  const ym=[];
+  if(ank===4)ym.push('四暗刻');if(dragonK===3)ym.push('大三元');if(tiles.every(isHonor))ym.push('字一色');if(tiles.every(isTerm))ym.push('清老頭');
+  if(windK===4)ym.push('大四喜');else if(windK===3&&isWind(pair))ym.push('小四喜');if(kous.filter(g=>g.k==='kan').length===4)ym.push('四槓子');
+  if(tiles.every(t=>[19,20,21,23,25,32].includes(t)))ym.push('緑一色');
   if(menzen){const suits=new Set(tiles.filter(t=>!isHonor(t)).map(t=>Math.floor(t/9)));
     if(suits.size===1&&!tiles.some(isHonor)){const s=[...suits][0]*9;const cc=zeros();tiles.forEach(t=>cc[t]++);
-      const need=[3,1,1,1,1,1,1,1,3];if(need.every((n,k)=>cc[s+k]>=n))yakuman=true;}}
-  if(yakuman)return{yakuman:true};
+      const need=[3,1,1,1,1,1,1,1,3];if(need.every((n,k)=>cc[s+k]>=n))ym.push('九蓮宝燈');}}
+  if(ym.length)return{yakuman:true,ym};
 
   const yakuhaiPair=isDragon(pair)||pair===bakaze||pair===jikaze;
-  if(riichi)add('立直',1);
+  if(riichi)add(ctx.dbl?'ダブル立直':'立直',ctx.dbl?2:1);
   if(riichi&&ctx.ippatsu)add('一発',1);
   if(menzen&&tsumo)add('門前清自摸和',1);
   if(ctx.haitei&&tsumo)add('海底摸月',1);if(ctx.houtei&&!tsumo)add('河底撈魚',1);if(ctx.rinshan&&tsumo)add('嶺上開花',1);
@@ -1214,7 +1286,7 @@ function evalChiitoi(c,ctx){
   const {tsumo,riichi,dora,rules}=ctx;
   const tiles=toArr(c);const Y=[];const add=(n,h)=>Y.push({name:n,han:h});
   if(tiles.every(isHonor))return{yakuman:true};
-  if(riichi)add('立直',1);
+  if(riichi)add(ctx.dbl?'ダブル立直':'立直',ctx.dbl?2:1);
   if(riichi&&ctx.ippatsu)add('一発',1);
   if(tsumo)add('門前清自摸和',1);
   if(ctx.haitei&&tsumo)add('海底摸月',1);if(ctx.houtei&&!tsumo)add('河底撈魚',1);
@@ -1230,15 +1302,17 @@ function evalChiitoi(c,ctx){
 function scoreHand(ctx){
   const {conc,melds,win}=ctx;
   const c=conc.slice();
-  const cands=[];let yakuman=false,noYaku=false;
+  const cands=[];let yakuman=null,noYaku=false;const ymAdd=l=>{if(!yakuman||l.length>yakuman.length)yakuman=l;};
+  if(!melds.length&&isKokushi(c))ymAdd(['国士無双']);
   for(const d of decompose(c)){
     const pos=[];
     if(d.pair===win)pos.push({kind:'pair'});
     d.groups.forEach((g,i)=>{if((g.k==='kou'&&g.t===win)||(g.k==='shun'&&win>=g.t&&win<=g.t+2))pos.push({kind:'g',i});});
-    for(const p of pos){const r=evalStd(d,p,ctx);if(r.yakuman)yakuman=true;else if(r.noYaku)noYaku=true;else cands.push(r);}
+    for(const p of pos){const r=evalStd(d,p,ctx);if(r.yakuman)ymAdd(r.ym);else if(r.noYaku)noYaku=true;else cands.push(r);}
   }
-  if(melds.length===0&&isChiitoi(c)){const r=evalChiitoi(c,ctx);if(r.yakuman)yakuman=true;else cands.push(r);}
-  if(yakuman)return{yakuman:true};
+  if(melds.length===0&&isChiitoi(c)){const r=evalChiitoi(c,ctx);if(r.yakuman)ymAdd(['字一色']);else cands.push(r);}
+  if(ctx.first&&ctx.tsumo&&isAgari(c))yakuman=[ctx.dealer?'天和':'地和'].concat(yakuman||[]);
+  if(yakuman)return{yakuman:true,ym:yakuman};
   if(!cands.length)return null;
   cands.sort((a,b)=>b.pay.total-a.pay.total||b.han-a.han||b.fu-a.fu);
   return cands[0];
@@ -1766,6 +1840,7 @@ function wGroup(){return mode==='score'?(course==='shibu'?'shibu':scoreKind==='t
 function weakAdd(tags){const g=weak[wGroup()]||(weak[wGroup()]={});new Set(tags).forEach(t=>{g[t]=Math.min(8,(g[t]||0)+1);});saveWeak();}
 function weakDecay(tags){const g=weak[wGroup()];if(!g)return;new Set(tags).forEach(t=>{if(g[t]){g[t]*=0.6;if(g[t]<0.3)delete g[t];}});saveWeak();}
 function pickWeakTag(){
+  if(daily.on){const x=dailyCur();return x&&x.weak||null;}
   if(aiDrill&&aiDrill.focus&&aiDrill.focus.length)return pick(aiDrill.focus);
   const g=weak[wGroup()]||{},ks=Object.keys(g);if(!ks.length)return null;
   const tot=ks.reduce((a,k)=>a+g[k],0);
@@ -1775,10 +1850,10 @@ function pickWeakTag(){
 }
 function biasedGen(gen,tagsOf){
   const want=pickWeakTag();let first=null;const t0=performance.now();
-  for(let i=0;i<(train||aiDrill?90:40);i++){
+  for(let i=0;i<(train||aiDrill||daily.on?90:40);i++){
     const q=gen();if(!q)continue;if(!first)first=q;if(!want)return q;
     if(tagsOf(q).includes(want)){q._weak=want;return q;}
-    if(performance.now()-t0>(train||aiDrill?450:200))break;
+    if(performance.now()-t0>(train||aiDrill||daily.on?450:200))break;
   }
   return first;
 }
@@ -1844,7 +1919,7 @@ function trainPick(type){
   if(!q){all.splice(all.indexOf(n),1);saveNotes();return null;}
   q._note=n.id;q._review=kind;lastNote=n.id;return q;
 }
-function getQ(type){return train?trainPick(type):takePending(['card','steps','total','scard'].includes(type)?type:undefined);}
+function getQ(type){if(daily.on)return dailyPick(type);return train?trainPick(type):takePending(['card','steps','total','scard'].includes(type)?type:undefined);}
 function trainBadge(){
   const n=noteList().length,hasW=Object.keys(weak[wGroup()]||{}).length;
   const lab=Q&&Q._review?(Q._review==='same'?'前の問題':'類題'):Q&&Q._weak?Q._weak.slice(2):n?'新問':hasW?'苦手項目':'苦手なし';
@@ -1854,7 +1929,7 @@ const TAGCAT={y:'役',f:'符',p:'点数',a:'アガリ方',w:'待ち',k:'何切�
 const tagLabel=t=>`${TAGCAT[t[0]]||''}：${t.slice(2)}`;
 function revBadge(){
   if(aiDrill&&mode!=='ai')return aiBadge();
-  if(train)return trainBadge();
+  if(train&&!daily.on)return trainBadge();
   if(!Q||Q.done&&!Q._review&&!Q._weak)return '';
   if(Q._review)return `<span class="revb">🔁 ${Q._review==='same'?'さっき間違えた問題':Q.sb==='card'?'類題（表の近い欄）':'類題（形は同じ・牌を入れ替え）'}</span>`;
   if(Q._weak)return `<span class="revb w">苦手：${tagLabel(Q._weak)}</span>`;
@@ -1895,20 +1970,22 @@ function scoreTagsBy(ctx,r){
 const scoreAllTags=(ctx,r)=>{const T=scoreTagsBy(ctx,r);return T.h.concat(T.f,T.p);};
 function cur(){const k=(mode==='score'&&course==='shibu')?'shibu'+shibu.stage:mode+(mode==='read'?(typeof readKind!=='undefined'?readKind:'hit'):mode==='score'&&scoreKind==='tenpai'?'tenpai':mode==='kiru'&&kiruKind!=='cut'?kiruKind:mode==='wait'&&waitN!==13?'n'+waitN:'')+levels[mode];return stats[k]||(stats[k]={ok:0,n:0,st:0});}
 function stHTML(){const s=cur();return `<span class="st" id="st">${revBadge()}<b>${s.ok}</b>/${s.n}問 · 連続<b>${s.st}</b></span>`;}
-function record(ok){trainHook(ok);histAdd(ok);const s=cur();s.n++;if(ok){s.ok++;s.st++;}else s.st=0;LS.set('stats2',stats);const e=$('#st');if(e)e.outerHTML=stHTML();}
+function record(ok){trainHook(ok);histAdd(ok);if(daily.on)dailyRecord(ok);const s=cur();s.n++;if(ok){s.ok++;s.st++;}else s.st=0;LS.set('stats2',stats);const e=$('#st');if(e)e.outerHTML=stHTML();}
 
-function setMode(m){
-  mode=m;LS.set('mode',m);
+function setMode(m){modeUI(m);LS.set('mode',m);next();}
+function modeUI(m){
+  mode=m;
   root.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===m));
   $('#mname').textContent=({score:'点数計算',wait:'自分の待ち',read:'相手の待ち',kiru:'何切る',ai:'AI相談',game:'実戦'})[m];
   root.querySelector('.app').classList.toggle('aimode',m==='ai');root.querySelector('.app').classList.toggle('gamemode',m==='game');
   if(m!=='game'&&typeof gPause==='function')gPause();
-  drawLv();next();
+  drawLv();
 }
 function drawLv(){root.querySelectorAll('#lv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lv===levels[mode]));}
 function next(){
   if(aiCtl){aiCtl.abort();aiCtl=null;}
   $('#aiAct').hidden=true;$('#aiQ').hidden=true;
+  if(daily.on&&!dailyApply())return;
   ex.hidden=true;exT.hidden=true;
   root.querySelector('#lv').hidden=mode==='score'&&course==='shibu';
   if(mode==='ai'){root.querySelector('#lv').hidden=true;Q=null;drawAI();return;}
@@ -1918,7 +1995,7 @@ function next(){
   view.scrollTop=0;
 }
 function setGo(label,enabled,fn){go.textContent=label;go.disabled=!enabled;go.onclick=fn;$('#skip').hidden=!!(Q&&Q.done);}
-$('#skip').onclick=()=>next();
+$('#skip').onclick=()=>{if(daily.on){const x=dailyCur();if(x&&!(Q&&Q.done)){delete x.note;delete x.weak;}}next();};
 function openEx(ok,sum,body,pin){
   $('#exV').textContent=ok?'正解':'不正解';$('#exV').className='verdict '+(ok?'ok':'ng');
   $('#exS').innerHTML=sum+(Q&&Q._trainMsg?`<br><b class="trmsg">${Q._trainMsg}</b>`:'')+(Q&&Q._aiMsg?`<br><b class="trmsg">${Q._aiMsg}</b>`:'');$('#exS').querySelectorAll('[data-goai]').forEach(b=>b.onclick=()=>setMode('ai'));$('#exB').innerHTML=aiBoxHTML()+body;bindAI();$('#exB').scrollTop=0;
@@ -1926,6 +2003,82 @@ function openEx(ok,sum,body,pin){
   ex.hidden=false;exT.hidden=false;exT.textContent='解説を閉じる';
 }
 exT.onclick=()=>{ex.hidden=!ex.hidden;exT.textContent=ex.hidden?'解説を見る':'解説を閉じる';};
+// ===== 今日の10問 =====
+// 間違いノート（最大4問）→ 苦手な項目（最大3問）→ 残りは点数計算を中心に新しい問題、の順に10問を組む。
+// 始める前の画面の設定（コース・種類・特訓など）は控えておき、終わったら元に戻す
+const DAY_N=10,dayKey=(t=Date.now())=>{const d=new Date(t);return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;};
+function dailyLoad(){const o=LS.get('daily',null);return o&&typeof o==='object'?{log:{},plan:[],res:[],...o}:{log:{},plan:[],res:[],on:false};}
+let daily=dailyLoad();
+const saveDaily=()=>LS.set('daily',daily);
+const dailyCur=()=>daily.plan[daily.res.length];
+const dailyOpen=()=>daily.d===dayKey()&&daily.plan.length>0&&daily.res.length<daily.plan.length;
+function dailyVars(o){course=o.course;shibu.stage=o.stage;sbCur=o.stage<=6?o.stage:sbCur;scoreKind=o.sk;readKind=o.rk;kiruKind=o.kk;waitN=o.wn;train=!!o.train;}
+const dailyKeep=()=>({m:mode,course,stage:shibu.stage,sk:scoreKind,rk:readKind,kk:kiruKind,wn:waitN,train});
+// ノートの問題 → 出題する画面の設定。いちどに答える量が多い「聴牌」の表は、すきま時間に向かないので入れない
+function dailyFromNote(g,n){
+  if(g==='score')return{m:'score',course:'normal'};
+  if(g==='shibu'){const c=n.src.card;return{m:'score',course:'shibu',stage:n.type==='steps'||n.type==='scard'?5:n.type==='total'?6:c.d?4:sbIsMan(c.p)?1:['tsumo','menron','nakiron'].includes(c.p)?2:3};}
+  if(g==='wait'){const k=sum(n.src.hand);return{m:'wait',wn:[4,7,10,13].includes(k)?k:13};}
+  if(g==='read')return{m:'read',rk:n.src.q&&n.src.q.kind==='safe'?'safe':'hit'};
+  if(g==='kirucut')return{m:'kiru',kk:'cut'};if(g==='kiruuke')return{m:'kiru',kk:'uke'};
+  return null;
+}
+function dailyMake(){
+  const out=[],st=shibu.stage<=6?shibu.stage:6,sbOK=Object.keys(shibu.seen||{}).length>0;
+  const ns=shuffle(Object.entries(notes).flatMap(([g,a])=>a.map(n=>({g,n,x:dailyFromNote(g,n)}))).filter(o=>o.x)),used={};
+  ns.sort((a,b)=>a.n.ok-b.n.ok);
+  for(const o of ns){if(out.length>=4)break;if((used[o.g]||0)>=2)continue;used[o.g]=(used[o.g]||0)+1;out.push({...o.x,note:o.n.id,g:o.g});}
+  const wk={score:{m:'score',course:'normal'},shibu:{m:'score',course:'shibu',stage:6},wait:{m:'wait',wn:13},read:{m:'read',rk:'hit'},kirucut:{m:'kiru',kk:'cut'},kiruuke:{m:'kiru',kk:'uke'}};
+  let w=0;for(const x of weakTop(12)){if(w>=3)break;if(!wk[x.g]||(x.g==='shibu'&&!shibu.seen[6]))continue;out.push({...wk[x.g],weak:x.t});w++;}
+  const sc=course==='shibu'&&sbOK?{m:'score',course:'shibu',stage:st}:{m:'score',course:'normal'};
+  const fill=[sc,{m:'wait',wn:13},{m:'kiru',kk:'cut'},sc,{m:'read',rk:'hit'},sc,{m:'kiru',kk:'uke'},sc,{m:'wait',wn:13},{m:'read',rk:'safe'}];
+  for(let i=0;out.length<DAY_N;i++)out.push({...fill[i%fill.length]});
+  // 同じ種類が続きにくいように並べる
+  const rest=shuffle(out),seq=[];while(rest.length){const last=seq[seq.length-1],i=last?rest.findIndex(x=>x.m!==last.m):0;seq.push(rest.splice(i<0?0:i,1)[0]);}
+  return seq;
+}
+function dailyStart(again){
+  if(!daily.on)daily.keep=dailyKeep();
+  if(again||!dailyOpen())daily={log:daily.log,keep:daily.keep,d:dayKey(),t0:Date.now(),plan:dailyMake(),res:[]};
+  if(aiDrill){aiDrill=null;LS.set('aiDrill',null);}
+  daily.on=true;saveDaily();closeSheet();next();
+}
+// 今の問題に合わせて画面を切り替える。10問終わっていれば結果を出す
+function dailyApply(){
+  const x=dailyCur();if(!x){dailyFinish();return false;}
+  dailyVars({...daily.keep,train:false,...x});if(mode!==x.m)modeUI(x.m);dailyUI();return true;
+}
+function dailyPick(type){
+  const x=dailyCur();if(!x||!x.note)return null;
+  const n=noteList().find(y=>y.id===x.note&&y.type===type);if(!n)return null;
+  let kind=n.ok===0?'same':'variant',q=null;try{q=BUILD[type](n.src,kind);if(!q&&kind==='variant'){kind='same';q=BUILD[type](n.src,'same');}}catch(e){q=null;}
+  if(q){q._note=n.id;q._review=kind;}return q;
+}
+function dailyRecord(ok){if(Q&&Q._dayRec)return;if(Q)Q._dayRec=true;daily.res.push(ok?1:0);if(daily.res.length>=daily.plan.length){const g=daily.res.reduce((a,b)=>a+b,0),n=daily.res.length,o=daily.log[daily.d]||{ok:0,n:0};daily.log[daily.d]={ok:o.ok+g,n:o.n+n};
+    const ks=Object.keys(daily.log);if(ks.length>120)ks.sort((a,b)=>new Date(a.replace(/-/g,'/'))-new Date(b.replace(/-/g,'/'))).slice(0,ks.length-120).forEach(k=>delete daily.log[k]);}
+  saveDaily();dailyBtn();}
+function dailyStreak(){let n=0,d=new Date();if(!daily.log[dayKey(+d)])d.setDate(d.getDate()-1);while(daily.log[dayKey(+d)]){n++;d.setDate(d.getDate()-1);}return n;}
+function dailyLeave(m){const k=daily.keep;daily.on=false;if(k)dailyVars(k);saveDaily();syncTrainBtn();dailyUI();setMode(m||k&&k.m||'score');}
+function dailyFinish(){
+  const g=daily.res.reduce((a,b)=>a+b,0),by={},NM={score:'点数計算',wait:'自分の待ち',read:'相手の待ち',kiru:'何切る・有効牌'},n=daily.res.length,st=dailyStreak();
+  daily.plan.forEach((x,i)=>{const o=by[x.m]||(by[x.m]=[0,0]);o[1]++;o[0]+=daily.res[i]||0;});const miss=n-g;
+  dailyLeave();
+  openSheet(`<h2>今日の10問 おわり</h2><p class="dayres"><b>${g}</b> / ${n}問 正解${st>1?`<span>${st}日連続</span>`:''}</p>
+    <table class="dayt">${Object.entries(by).map(([k,[a,b]])=>`<tr><td>${NM[k]}</td><td><b>${a}</b> / ${b}</td></tr>`).join('')}</table>
+    <p class="sub">${miss?`間違えた${miss}問は間違いノートに入りました。次の「今日の10問」で優先して出ます。`:'全問正解です。'}</p>
+    <button class="primary" type="button" id="cls">終わる</button><button class="primary ghost" type="button" id="dayMore">もう10問</button>`,()=>{$('#cls').onclick=closeSheet;$('#dayMore').onclick=()=>dailyStart(true);});
+}
+function dailyBtn(){
+  const b=$('#dayBtn'),i=daily.res.length,L=daily.log[dayKey()];
+  b.className='daybtn'+(daily.on||L&&!dailyOpen()?'':' em');
+  b.textContent=daily.on?`${Math.min(i+(Q&&Q._dayRec?0:1),daily.plan.length)}/${daily.plan.length}　中断`:dailyOpen()?`今日の10問 続き（${i}/${daily.plan.length}）`:L?`✓ 今日の10問 ${L.ok}/${L.n}`:'▶ 今日の10問';
+}
+function dailyUI(){root.querySelector('.app').classList.toggle('daily',!!daily.on);dailyBtn();}
+$('#dayBtn').onclick=()=>{
+  if(daily.on)return dailyLeave();
+  if(!daily.log[dayKey()]||dailyOpen())return dailyStart();
+  openSheet(`<h2>今日の10問は終わっています</h2><p class="sub">もう10問、新しい組み合わせで解けます。</p><button class="primary" type="button" id="dayMore">もう10問</button><button class="primary ghost" type="button" id="cls">閉じる</button>`,()=>{$('#cls').onclick=closeSheet;$('#dayMore').onclick=()=>dailyStart(true);});
+};
 $('#guideBtn').onclick=()=>openGuide();
 const syncTrainBtn=()=>$('#trainBtn').setAttribute('aria-pressed',String(train));
 $('#trainBtn').onclick=()=>{
@@ -2115,7 +2268,8 @@ function altBox(ctx,r){
     N.push(m+'。');
   }
   const jk=ctx.jikaze!=null&&(ctx.conc[ctx.jikaze]>=2||(ctx.melds||[]).some(m=>m.t===ctx.jikaze));
-  N.push(`<b>${ctx.dealer?'子':'親'}なら</b>：翻と符が同じなら、親は子の約1.5倍。${jk?`ただし、この手は自風の${tLabel(ctx.jikaze)}を使っているので、席が変わると役や符も変わることがあります（表は同じ翻・符で計算）。`:''}`);
+  if(r.yakuman&&(!o||o.yakuman))N.push('役満は、親が子の1.5倍です。');
+  else N.push(`<b>${ctx.dealer?'子':'親'}なら</b>：翻と符が同じなら、親は子の約1.5倍。${jk?`ただし、この手は自風の${tLabel(ctx.jikaze)}を使っているので、席が変わると役や符も変わることがあります（表は同じ翻・符で計算）。`:''}`);
   if(ctx.honba||(typeof GM!=='undefined'&&mode==='game'&&GM&&GM.over))N.push('本場と供託は含めていません。');
   return altTable(rows,{ts,d:!!ctx.dealer},N);
 }
@@ -2181,7 +2335,7 @@ if(!(shibu.stage>=1&&shibu.stage<=7))shibu.stage=1;
 shibu.mix=(Array.isArray(shibu.mix)?shibu.mix:[]).filter(i=>i>=1&&i<=6);if(!shibu.mix.length)shibu.mix=[1,2,3];
 // ミックス（7）では、選んだステップから1問ごとに出題元を選ぶ。sbCurが今の問題の出題元
 let sbCur=shibu.stage<=6?shibu.stage:shibu.mix[0];
-const saveSb=()=>LS.set('shibu',shibu);
+const saveSb=()=>LS.set('shibu',daily.on&&daily.keep?{...shibu,stage:daily.keep.stage}:shibu);
 const SB_PAT={
   tsumo:{n:'ツモ',fu:30,ts:1,tbl:'30符'},menron:{n:'門前ロン',fu:40,ts:0,tbl:'40符'},nakiron:{n:'鳴いてロン',fu:30,ts:0,tbl:'30符'},
   pinT:{n:'平和ツモ',fu:20,ts:1,tbl:'20符'},pinR:{n:'平和ロン',fu:30,ts:0,tbl:'30符'},chiR:{n:'七対子ロン',fu:25,ts:0,tbl:'25符'},chiT:{n:'七対子ツモ',fu:25,ts:1,tbl:'25符'},
@@ -2694,7 +2848,7 @@ function newShibu(){
   if(train&&shibu.stage===7){const g=noteList();if(g.length){const n=pick(g);st=sbCur=n.type==='steps'||n.type==='scard'?5:n.type==='total'?6:(n.src.card.d?4:sbIsMan(n.src.card.p)?1:['tsumo','menron','nakiron'].includes(n.src.card.p)?2:3);}}
   if(st<=4)sbNewCard();else if(st===5)sbNewSteps();else sbNewTotal();
   // 初めて開いたステップは、先に解説を見せる（ミックスでは出さない）
-  if(shibu.stage!==7&&!shibu.seen[st]){shibu.seen[st]=1;saveSb();openTutorial(st);}
+  if(!daily.on&&shibu.stage!==7&&!shibu.seen[st]){shibu.seen[st]=1;saveSb();openTutorial(st);}
 }
 function shibuGuide(){
   const T=(pats,d)=>sbTable(pats,d,null),k=rules.kiriage;
@@ -4218,16 +4372,20 @@ function gDoraN(ids,melds){let n=0;const inds=gInds().map(kd).map(nextDora);
 const gUraN=(ids,melds)=>{const u=gUras().map(kd).map(nextDora);return ids.concat(melds.flatMap(m=>m.ids)).reduce((a,id)=>a+u.filter(d=>d===kd(id)).length,0);};
 const isYakuhaiFor=(t,p)=>t>=31||t===GM.bakaze||t===gWind(p);
 // アガリの判定と点数（ura:裏ドラを数える、flags:海底・河底・嶺上・一発）
+// firstRound＝まだだれも鳴いて（槓して）いない。自分の河が空なら第一ツモ
+const gDbl=p=>{const P=GM.P[p];return P.riichi?!!P.dbl:!!GM.firstRound&&!P.river.length;};
 function gWinCtx(p,winId,tsumo,o={}){
   const P=GM.P[p],ids=tsumo?P.hand.slice():P.hand.concat([winId]);
   const c=gCounts(ids);const dr=gDoraN(ids,P.melds),ur=o.ura&&P.riichi?gUraN(ids,P.melds):0;
   return{conc:c,melds:gEngMelds(P),win:kd(winId),tsumo,dealer:p===GM.dealer,bakaze:GM.bakaze,jikaze:gWind(p),riichi:P.riichi,ippatsu:P.ippatsu,
-    dora:dr+ur,rules,haitei:!!o.haitei,houtei:!!o.houtei,rinshan:!!o.rinshan,_dr:dr,_ur:ur,_ak:ids.concat(P.melds.flatMap(m=>m.ids)).filter(isRedId).length};
+    dora:dr+ur,rules,haitei:!!o.haitei,houtei:!!o.houtei,rinshan:!!o.rinshan,dbl:gDbl(p),first:tsumo&&GM.firstRound&&!P.river.length,_dr:dr,_ur:ur,_ak:ids.concat(P.melds.flatMap(m=>m.ids)).filter(isRedId).length};
 }
+const YM_DESC={国士無双:'1・9・字牌の13種類をすべて集め、どれか1種類を2枚にした形。',四暗刻:'鳴かずに自分で集めた刻子（暗刻）が4組。ロンで完成した刻子は暗刻に数えません。',大三元:'白・發・中の刻子が3組そろった形。',字一色:'字牌だけの手。',清老頭:'1・9の数牌だけの手。',大四喜:'東・南・西・北の刻子が4組そろった形。',小四喜:'東・南・西・北のうち3組が刻子、残り1組が雀頭。',四槓子:'槓子が4組。',緑一色:'索子の2・3・4・6・8と發だけの手（緑色だけの牌）。',九蓮宝燈:'鳴かずに、1色で「1112345678999」＋同じ色の1枚。',天和:'親が配牌の時点でアガっている形。',地和:'子が、だれも鳴かないうちに最初のツモでアガった形。'};
+const ymHTML=r=>`<div class="gfu"><b>役満</b><ul>${r.ym.map(n=>`<li><b>${n}</b>：${YM_DESC[n]||''}</li>`).join('')}</ul><p class="gsub">役満は符も翻も数えず、点数が決まっています。${r.ym.length>1?'このアプリでは、役満が重なっても1倍で計算します。':''}</p></div>`;
 function gScore(ctx){
   if(!isAgari(ctx.conc.slice()))return null;
   const r=scoreHand(ctx);if(!r)return null;
-  if(r.yakuman){const pay=payText(13,30,ctx.dealer,ctx.tsumo,rules);return{yakuman:true,han:13,fu:0,yaku:[{name:'役満',han:13}],yakuHan:13,pay:{...pay,limit:'役満'}};}
+  if(r.yakuman){const pay=payText(13,30,ctx.dealer,ctx.tsumo,rules);return{yakuman:true,han:13,fu:0,ym:r.ym,yaku:r.ym.map(name=>({name,han:13,ym:true})),yakuHan:13,pay:{...pay,limit:'役満'}};}
   return r;
 }
 // p の河の牌でアガれる形ならフリテン
@@ -4257,7 +4415,7 @@ function gDraw(p,fromDead){
 function gDiscard(p,id,riichi){
   const P=GM.P[p];const i=P.hand.indexOf(id);if(i<0)throw new Error('no tile');
   const tsumogiri=id===GM.drawn&&!P.justCalled;
-  P.hand.splice(i,1);gSort(P.hand);
+  P.hand.splice(i,1);gSort(P.hand);if(riichi)P.dbl=!!GM.firstRound&&!P.river.length;
   const e={id,tg:tsumogiri,rc:!!riichi,seq:++GM.seq,taken:false,turn:GM.seq};
   P.river.push(e);P.tmpFuri=false;P.justCalled=false;
   if(P.ippatsu&&!riichi)P.ippatsu=false;
@@ -4477,7 +4635,7 @@ function gCpuCalls(p,id){
     const o=cpuWantsCall(q,p,id,opts);
     if(o){gApplyCall(q,p,id,o);GM.banner=`${SEATN[q]} ${o.k==='chi'?'チー':o.k==='pon'?'ポン':'カン'}`;return false;}
   }
-  GM.turn=(p+1)%4;GM.phase='draw';if(p===GM.dealer)GM.firstRound=false;
+  GM.turn=(p+1)%4;GM.phase='draw';
   return false;
 }
 // ---- 自分の手番 ----
@@ -4544,7 +4702,7 @@ function gTenpaiTable(p,disc,opts={}){
   const c=gCounts(ids),ws=waitsOf(c.slice()),V=gVisible(p),menzen=P.melds.every(m=>m.k==='ankan');
   const rows=ws.map(w=>{const rem=Math.max(0,4-V[w]-(disc===w?0:0));
     const mk=(ts,ri)=>{const cc=c.slice();cc[w]++;const dr=gDoraN(ids.concat([w*4+1]),P.melds)-(isRedId(w*4+1)?1:0);
-      const ctx={conc:cc,melds:gEngMelds(P),win:w,tsumo:ts,dealer:p===GM.dealer,bakaze:GM.bakaze,jikaze:gWind(p),riichi:ri,ippatsu:false,dora:dr,rules};
+      const ctx={conc:cc,melds:gEngMelds(P),win:w,tsumo:ts,dealer:p===GM.dealer,bakaze:GM.bakaze,jikaze:gWind(p),riichi:ri,dbl:gDbl(p),ippatsu:false,dora:dr,rules};
       return gScore(ctx);};
     const o={w,rem,ron:mk(false,P.riichi),tsumo:mk(true,P.riichi)};
     if(menzen&&!P.riichi&&opts.riichi!==false){o.rRon=mk(false,true);o.rTsumo=mk(true,true);}
@@ -5169,7 +5327,7 @@ function gOverHTML(){
   // 結果
   const ok=o.p===0?o.ans===r.pay.text:o.chk===!o.declWrong;
   const showW=o.p!==0?gShowHand(o.p,o.id,{tsumo:o.tsumo,river:true,label:`<small>${KAZE[gWind(o.p)-27]}家${o.p===GM.dealer?'・親':''}${GM.P[o.p].riichi?'・立直':''}</small>`})+gDoraLine(o.ura):'';
-  h+=`<div class="gres"><b>${winner} ${o.tsumo?'ツモ':'ロン'} ${r.pay.text}</b>${r.pay.limit?`（${r.pay.limit}）`:''}　${o.p===0?(ok?`<span class="okc">○ 申告正解（${o.sec}秒）</span>`:`<span class="ngc">× あなたの申告 ${o.ans}（${o.sec}秒）</span>`):(ok?'<span class="okc">○ 検算正解</span>':`<span class="ngc">× 申告は${o.declWrong?`間違い（${o.decl}）`:'正しかった'}</span>`)}</div>`;
+  h+=`<div class="gres"><b>${winner} ${o.tsumo?'ツモ':'ロン'} ${r.pay.text}</b>${r.yakuman?`（役満・${r.ym?r.ym.join('・'):''}）`:r.pay.limit?`（${r.pay.limit}）`:''}　${o.p===0?(ok?`<span class="okc">○ 申告正解（${o.sec}秒）</span>`:`<span class="ngc">× あなたの申告 ${o.ans}（${o.sec}秒）</span>`):(ok?'<span class="okc">○ 検算正解</span>':`<span class="ngc">× 申告は${o.declWrong?`間違い（${o.decl}）`:'正しかった'}</span>`)}</div>`;
   if(o.p===0)h+=gStepRes(o);
   h+=showW+`<button type="button" class="glink" data-ga="detail">点数の内訳を見る</button>`+altBox(o.ctx,r)+gWinTileHTML(o);
   if(o.from===0&&GM.dealt)h+=gDealInHTML();
@@ -5207,7 +5365,7 @@ function gOpenDetail(){
   const o=GM.over,r=o.r;const save=Q;
   const dn=o.ctx._dr-o.ctx._ak;const dl=[dn?`ドラ${dn}`:'',o.ctx._ak?`赤${o.ctx._ak}`:'',o.ctx._ur?`裏${o.ctx._ur}`:''].filter(Boolean).join('・');
   let body;Q={ctx:o.ctx,r,h:r.han,f:r.fu,p:r.pay.text,doraLabel:dl};
-  try{body=r.yakuman?'<p>役満です。</p>':scoreBody().replace(/<div class="marks">[\s\S]*?<\/div>/,'').replace(/<div class="alt">[\s\S]*?<\/div>/,'');}finally{Q=save;}
+  try{body=r.yakuman?ymHTML(r):scoreBody().replace(/<div class="marks">[\s\S]*?<\/div>/,'').replace(/<div class="alt">[\s\S]*?<\/div>/,'');}finally{Q=save;}
   if(gset.calc==='shibu'&&!r.yakuman)body=gShibuDetail(o.ctx,r)+'<details class="gdet"><summary>通常の符計算で見る</summary>'+body+'</details>';
   openSheet(`<h2>${SEATN[o.p]}のアガリ</h2>${body}<button class="primary" type="button" id="cls">閉じる</button>`,()=>$('#cls').onclick=closeSheet);
 }
@@ -5306,7 +5464,8 @@ function gAskAI(){
     $('#gaiF').onsubmit=e=>{e.preventDefault();const v=$('#gaiIn').value.trim();if(!v)return;const me=document.createElement('div');me.className='aime';me.textContent=v;out.appendChild(me);$('#gaiIn').value='';msgs.push({role:'user',content:v});run();};
     run();});
 }
-function gHelp(){openSheet(`<h2>実戦モードの使い方</h2><ul class="guide">
+function gHelp(){openSheet(`<h2>実戦モードの使い方</h2><ol class="ghs"><li><b>牌を1回タップ</b>すると、切ったらどうなるかの解説が出ます</li><li><b>同じ牌をもう一度タップ</b>すると切ります。間違えたら「↶ 戻る」</li><li>牌の下の<b>小さな数字</b>は、切るおすすめの順位です（1が一番）</li></ol>
+<button class="primary" type="button" id="cls">はじめる</button><details class="lq"><summary>くわしい使い方とルール</summary><ul class="guide">
 <li>CPU3人と1局を打ちます。上から卓（捨て牌）・解説・自分の手牌・ボタンの順に並びます</li>
 <li>牌を<b>1回タップで仮選択</b>（その牌を切った場合の受け入れと危険度を解説に表示）、<b>もう一度タップで切ります</b>。間違えたら<b>↶ 戻る</b>でやり直せます。手牌の上の緑のラベルは、その牌で付く<b>符</b>（暗刻・役牌の雀頭・鳴いた刻子や槓子）です</li>
 <li>切るたびに<b>評価</b>（◎最善・○ほぼ同じ・△もう一歩・×悪手）と、受け入れ「何種何枚」の比較が出ます</li>
@@ -5320,7 +5479,7 @@ function gHelp(){openSheet(`<h2>実戦モードの使い方</h2><ul class="guide
 <li>△・×になった打牌の局面は自動で保存され、≡メニューの「📝 復習」で打ち直せます（正解すると卒業）。≡メニューでは、解説の量（要点だけ／詳しく）と、向聴数が戻る牌の色分けも切り替えられます</li>
 <li>📺の付いた解説（牌効率・立直判断・守備のセオリー）は、YouTube「雀太郎ちゃんねる」の解説動画で紹介されているセオリーをもとにしています</li>
 <li><b>⇕</b>で卓を隠して解説を大きく表示。<b>🤖 AI</b>はClaude版でだけ使えます</li></ul>
-<p class="gsub">ルール：東1局のみ・喰いタンあり・赤ドラ各1枚。槍槓・ダブロン・途中流局はありません。</p><button class="primary" type="button" id="cls">はじめる</button>`,()=>$('#cls').onclick=closeSheet);}
+<p class="gsub">ルール：東1局のみ・喰いタンあり・赤ドラ各1枚。ダブル立直・天和・地和あり。槍槓・ダブロン・途中流局はありません。役満が重なっても1倍です。</p></details>`,()=>$('#cls').onclick=closeSheet);}
 function newGame(){if(!LS.get('gHelp',false)){LS.set('gHelp',true);gHelp();}if(!GM&&gLoad()){drawGame();if(GM.over)return;if(!GM.prompt)gLoop();else if(gAutoCutOK())gAutoCut();return;}if(!GM)gStart();else{drawGame();if(GM.over)return;if(!GM.prompt)gLoop();else if(gAutoCutOK())gAutoCut();}}
 
 // ===== 実戦：テーマ・成績・クイズなどの追加機能 =====
@@ -5789,6 +5948,32 @@ function weakListHTML(){
   const nm={score:'点数計算',tenpai:'聴牌形',shibu:'渋川式',wait:'自分の待ち',read:'相手の待ち',kirucut:'何切る',kiruuke:'有効牌',kiruform:'重要形'}[wGroup()];
   return `<div class="lvinfo"><h3 class="sub" style="font-weight:700">苦手リスト（${nm}）</h3>${ks.length?ks.map(k=>`<div class="wk"><span>${tagLabel(k)}</span><i style="width:${Math.min(100,g[k]*14)}%"></i></div>`).join('')+`<p class="sub">間違えた項目ほど上に出ます。正解すると少しずつ減り、苦手を含む問題が多めに出ます。</p><button class="primary ghost" type="button" id="wrst">苦手リストを消す</button>`:'<p class="sub">まだありません。間違えた項目がここにたまり、その項目を含む問題が多めに出ます。</p>'}</div>`;
 }
+// ===== 記録の控え（書き出し・読み込み） =====
+let DL=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d||null;}).catch(()=>{});}catch(e){}
+const bkSum=kv=>{const g=(k,d)=>{try{return JSON.parse(kv[k])||d;}catch(e){return d;}},st=g('pairi:stats2',{});let n=0;Object.values(st).forEach(v=>n+=v.n||0);return `解いた問題 ${n}問・実戦 ${g('pairi:gstat',{}).hands||0}局・点数表の履歴 ${g('jantaku-v1-days',[]).length}件`;};
+function backupHTML(){return `<div class="lvinfo"><h3 class="sub" style="font-weight:700">記録の控え</h3><p class="sub">成績・苦手・間違いノート・点数表の履歴を1つのファイルに保存します。機種変更や、アーティファクト版とアプリ版の間の引っ越しにも使えます。</p>
+  <div class="bkrow"><button class="primary ghost" type="button" id="bkOut">書き出す</button><button class="primary ghost" type="button" id="bkIn">読み込む</button></div><input type="file" id="bkFile" accept=".json,application/json" hidden><p class="sub" id="bkMsg" role="status"></p><div id="bkAsk"></div></div>`;}
+function bindBackup(){
+  const msg=t=>{const e=$('#bkMsg');if(e)e.textContent=t;};
+  $('#bkOut').onclick=async()=>{
+    const o=KV.exportAll(),d=new Date(),name=`pairi-drill-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`,data=JSON.stringify(o);
+    try{
+      if(DL)await DL.save({filename:name,data});
+      else if(window.claude){msg('この画面ではファイルを保存できませんでした。');return;}
+      else{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}
+      msg(`書き出しました（${bkSum(o.kv)}）`);
+    }catch(e){msg('保存を取りやめました。');}
+  };
+  $('#bkIn').onclick=()=>$('#bkFile').click();
+  $('#bkFile').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;let o=null;try{o=JSON.parse(await f.text());}catch(x){}
+    if(!o||o.app!=='pairi-drill'||!o.kv||typeof o.kv!=='object'||!Object.values(o.kv).every(v=>typeof v==='string')){msg('牌理ドリルの控えファイルではないようです。');return;}
+    msg('');const box=$('#bkAsk');box.innerHTML='<p class="sub"></p><p class="sub"></p><p><b>いまの記録は、控えの内容に置き換わります。</b></p><button class="primary" type="button">置き換える</button><button class="primary ghost" type="button">やめる</button>';
+    const [a,b]=box.querySelectorAll('.sub');a.textContent=`控え（${fmtD(+o.at||0)}）：${bkSum(o.kv)}`;b.textContent=`いまの記録：${bkSum(KV.exportAll().kv)}`;
+    const [ok,no]=box.querySelectorAll('button');no.onclick=()=>{box.innerHTML='';};
+    ok.onclick=async()=>{ok.disabled=true;if(daily.on)dailyLeave();try{await KV.importAll(o);box.innerHTML='';msg('読み込みました。画面を開き直すと、設定もすべて反映されます。');setTimeout(()=>{try{location.reload();}catch(x){}},900);}catch(x){ok.disabled=false;msg('読み込めませんでした。もう一度試してください。');}};
+  };
+}
 let resetArm=false;
 function openSettings(){
   resetArm=false;
@@ -5797,10 +5982,11 @@ function openSettings(){
       <div class="lvinfo"><h3 class="sub" style="font-weight:700">${mode==='ai'?'':'レベルの目安（'+({score:'点数計算',wait:'自分の待ち',read:'相手の待ち',kiru:'何切る'})[mode]+'）'}</h3>${(LVINFO[mode]||[]).map((t,i)=>`<div><b>${LVN[i+1]}</b><span>${t}</span></div>`).join('')}</div>
       ${weakListHTML()}
       ${SETS.map(([k,n,dsc,ops])=>`<div class="set"><div><p>${n}</p><small>${dsc}</small></div><div class="seg">${ops.map(([l,v],i)=>`<button type="button" data-k="${k}" data-i="${i}" aria-pressed="${rules[k]===v}">${l}</button>`).join('')}</div></div>`).join('')}
+      ${backupHTML()}
       <button class="primary" type="button" id="cls">閉じて次の問題へ</button>
       <button class="primary ghost" type="button" id="rst">${resetArm?'もう一度押すと全成績を消します':'成績をリセット'}</button>`;
     panel.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const s=SETS.find(x=>x[0]===b.dataset.k);rules[s[0]]=s[3][+b.dataset.i][1];LS.set('rules',rules);if(s[0]==='kiriage')shared.setKiriage(rules.kiriage);draw();});
-    $('#cls').onclick=()=>{closeSheet();next();};
+    $('#cls').onclick=()=>{closeSheet();next();};bindBackup();
     const wr=$('#wrst');if(wr)wr.onclick=()=>{delete weak[wGroup()];saveWeak();draw();};
     $('#rst').onclick=()=>{if(!resetArm){resetArm=true;draw();return;}stats={};LS.set('stats2',stats);resetArm=false;const e=$('#st');if(e)e.outerHTML=stHTML();$('#rst').textContent='リセットしました';};
   };
@@ -5808,9 +5994,18 @@ function openSettings(){
 }
 $('#gear').onclick=openSettings;
 root.querySelectorAll('#lv button').forEach(b=>b.onclick=()=>{levels[mode]=+b.dataset.lv;LS.set('levels',levels);drawLv();next();});
-root.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+root.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>daily.on?dailyLeave(b.dataset.mode):setMode(b.dataset.mode));
 $('#toTable').onclick=()=>shared.exit();
-setMode(mode);
+// 途中で閉じたとき：設定を元に戻し、「続き」から再開できるようにする
+if(daily.on){const k=daily.keep;daily.on=false;if(k){dailyVars(k);saveSb();LS.set('train',train);LS.set('scoreKind',scoreKind);LS.set('readKind',readKind);LS.set('kiruKind',kiruKind);LS.set('waitN',waitN);LS.set('course',course);}saveDaily();syncTrainBtn();}
+dailyUI();setMode(mode);
+KV.onRemote(ch=>{const h=k=>ch.includes('pairi:'+k);
+  if(h('stats2'))stats=LS.get('stats2',{});if(h('weak'))weak=LS.get('weak',{});if(h('notes'))notes=LS.get('notes',{});if(h('hist'))hist=LS.get('hist',[]);
+  if(h('gstat'))gstat=Object.assign({},gStatDef,gstat,LS.get('gstat',{}));if(h('daily')&&!daily.on)daily=dailyLoad();
+  if(h('gset'))gset=Object.assign(gset,LS.get('gset',{}));if(h('shibu'))shibu=Object.assign(shibu,LS.get('shibu',{}));if(h('rules'))rules=Object.assign(rules,LS.get('rules',{}));
+  if(h('aiChat'))aiChat=Object.assign({view:[],msgs:[]},LS.get('aiChat',{}));
+  if(h('gm')&&GM&&!GM.review){gPause();GM=null;gUndo=[];if(mode==='game')newGame();}
+  const e=$('#st');if(e)e.outerHTML=stHTML();dailyBtn();});
 return{sync(){const k=shared.getKiriage();if(rules.kiriage!==k){rules.kiriage=k;if(Q&&!Q.done)next();}if(mode==='game'&&GM)newGame();}};
 }
 </script>
@@ -6778,6 +6973,7 @@ function layout(){
   r.setProperty('--band', band + 'px'); r.setProperty('--side', side + 'px'); r.setProperty('--mid', (H - 2 * band) + 'px');
   if (ui.sheet) renderSheet();
 }
+KV.onRemote(ch => { if (ch.includes(DKEY)) days = loadList(DKEY); if (ch.includes(KEY)){ S = load(); if (!S.sid) S.sid = newSid(); hist = loadList(HKEY); future = loadList(FKEY); ui.edit = null; render(); } });
 new ResizeObserver(layout).observe(tableEl);
 layout(); render();
 try{ if (KV.getItem(VKEY) === 'drill') showDrill(true); }catch(e){}
